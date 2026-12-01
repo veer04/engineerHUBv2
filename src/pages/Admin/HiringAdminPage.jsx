@@ -304,6 +304,12 @@ export default function HiringAdminPage() {
           >
             <span>Upload</span>
           </button>
+          <button
+            className="referral-sidebar-btn"
+            onClick={() => navigate("/admin/joub")}
+          >
+            <span>Joub</span>
+          </button>
         </nav>
       </aside>
 

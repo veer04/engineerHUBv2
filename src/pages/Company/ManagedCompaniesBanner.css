@@ -1,0 +1,245 @@
+/* Full-width Managed Companies Banner on /career */
+.managed-companies-banner {
+  width: 100%;
+  max-width: 1200px;
+  margin: 1.25rem auto 2.25rem;
+  padding: 0 calc(2rem + 0.5rem);
+  box-sizing: border-box;
+}
+
+.managed-companies-container {
+  background: #ffffff;
+  border: 1px solid #e0f2f1;
+  border-radius: 18px;
+  padding: 1.75rem 2rem;
+  box-shadow: 0 4px 20px rgba(19, 131, 130, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.managed-companies-container::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #138382 0%, #22c55e 50%, #0284c7 100%);
+}
+
+/* Header */
+.managed-companies-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 1.25rem;
+}
+
+.banner-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #0d9488;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  padding: 0.25rem 0.65rem;
+  border-radius: 20px;
+  margin-bottom: 0.5rem;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+  animation: pulse 1.8s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.header-text-group h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0b1c30;
+  margin: 0 0 0.35rem 0;
+  letter-spacing: -0.02em;
+}
+
+.header-text-group p {
+  font-size: 0.92rem;
+  color: #64748b;
+  margin: 0;
+  max-width: 650px;
+  line-height: 1.5;
+}
+
+.view-all-companies-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  background: #f0fdfa;
+  color: #138382;
+  border: 1px solid #99f6e4;
+  border-radius: 24px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.view-all-companies-btn:hover {
+  background: #138382;
+  color: #ffffff;
+  border-color: #138382;
+  transform: translateX(2px);
+  box-shadow: 0 4px 12px rgba(19, 131, 130, 0.25);
+}
+
+.view-all-companies-btn .arrow-icon {
+  font-size: 0.8rem;
+  transition: transform 0.2s ease;
+}
+
+.view-all-companies-btn:hover .arrow-icon {
+  transform: translateX(3px);
+}
+
+/* Logos Track */
+.companies-logo-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 1rem;
+}
+
+.company-logo-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.15rem 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  text-align: center;
+}
+
+.company-logo-card:hover {
+  transform: translateY(-4px);
+  border-color: #138382;
+  box-shadow: 0 8px 18px rgba(19, 131, 130, 0.12);
+}
+
+.company-logo-box {
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #eef2f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  transition: transform 0.2s ease;
+}
+
+.company-logo-card:hover .company-logo-box {
+  transform: scale(1.08);
+  background: #ffffff;
+  border-color: #99f6e4;
+}
+
+.company-logo-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.company-card-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+.openings-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #059669;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+@media (max-width: 992px) {
+  .managed-companies-banner {
+    padding: 0 1rem;
+  }
+
+  .managed-companies-container {
+    padding: 1.25rem 1.5rem;
+  }
+
+  .companies-logo-track {
+    grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .managed-companies-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .view-all-companies-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .companies-logo-track {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    scroll-snap-type: x mandatory;
+  }
+
+  .company-logo-card {
+    min-width: 115px;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+}
