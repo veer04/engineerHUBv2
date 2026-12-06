@@ -132,8 +132,6 @@ export default function IndividualJobNew() {
     minimumFractionDigits: 0,
   });
 
-  if (hiring?.success === false) return <Page404 />;
-
   const startDate = new Date(hiring?.detailFound?.applicationStartTime);
   let getStartDate = startDate
     .toLocaleTimeString("en-IN", {
@@ -192,6 +190,8 @@ export default function IndividualJobNew() {
   useEffect(() => {
     setShowLogo(hasLogoUrl);
   }, [hasLogoUrl, logoUrl]);
+
+  if (hiring?.success === false) return <Page404 />;
 
   const openModal = () => {
     if (modalState.setOpen) {

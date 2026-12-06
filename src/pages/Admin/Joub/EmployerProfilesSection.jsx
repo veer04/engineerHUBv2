@@ -18,57 +18,9 @@ import {
   FaImage,
 } from "react-icons/fa";
 
-// Initial realistic mock data for Phase 2 frontend testing before Step 3.2 backend integration
-const INITIAL_MOCK_PROFILES = [
-  {
-    _id: "comp_001",
-    name: "Google",
-    email: "careers@google.com",
-    careerPageUrl: "https://careers.google.com/jobs/results/",
-    linkedIn: "https://www.linkedin.com/company/google",
-    image: "https://www.google.com/favicon.ico",
-    liveOpportunitiesCount: 14,
-    lastScrapedAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-    scrapingStatus: "Success",
-  },
-  {
-    _id: "comp_002",
-    name: "Microsoft",
-    email: "jobs@microsoft.com",
-    careerPageUrl: "https://careers.microsoft.com/us/en",
-    linkedIn: "https://www.linkedin.com/company/microsoft",
-    image: "https://c.s-microsoft.com/favicon.ico",
-    liveOpportunitiesCount: 22,
-    lastScrapedAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    scrapingStatus: "Success",
-  },
-  {
-    _id: "comp_003",
-    name: "Stripe",
-    email: "recruiting@stripe.com",
-    careerPageUrl: "https://stripe.com/jobs",
-    linkedIn: "https://www.linkedin.com/company/stripe",
-    image: "https://stripe.com/favicon.ico",
-    liveOpportunitiesCount: 8,
-    lastScrapedAt: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
-    scrapingStatus: "Idle",
-  },
-  {
-    _id: "comp_004",
-    name: "Uber",
-    email: "talent@uber.com",
-    careerPageUrl: "https://www.uber.com/careers/list/",
-    linkedIn: "https://www.linkedin.com/company/uber-com",
-    image: "https://www.uber.com/favicon.ico",
-    liveOpportunitiesCount: 12,
-    lastScrapedAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-    scrapingStatus: "Success",
-  },
-];
-
 export default function EmployerProfilesSection({ onNavigateTab }) {
-  const [profiles, setProfiles] = useState(INITIAL_MOCK_PROFILES);
-  const [loading, setLoading] = useState(false);
+  const [profiles, setProfiles] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [scrapingId, setScrapingId] = useState(null);
   const [actionMessage, setActionMessage] = useState(null);
@@ -84,7 +36,7 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
   const [editPreviewLogo, setEditPreviewLogo] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Fetch profiles from backend or fallback to state
+  // Fetch profiles from backend
   const fetchProfiles = async () => {
     setLoading(true);
     try {
@@ -95,14 +47,18 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
           authorization: `Bearer ${token}`,
         },
       });
-      if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+      if (res.data?.success && Array.isArray(res.data.data)) {
         setProfiles(res.data.data);
       } else {
-        setProfiles(INITIAL_MOCK_PROFILES);
+        setProfiles([]);
       }
     } catch (err) {
-      console.warn("Backend API not reachable or empty, using managed mock state:", err);
-      setProfiles(INITIAL_MOCK_PROFILES);
+      console.error("Failed to fetch employer profiles:", err);
+      setProfiles([]);
+      setActionMessage({
+        type: "error",
+        text: err.response?.data?.message || "Failed to load employer profiles from server.",
+      });
     } finally {
       setLoading(false);
     }

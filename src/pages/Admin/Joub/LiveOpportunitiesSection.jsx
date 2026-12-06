@@ -18,91 +18,9 @@ import {
   FaCalendarAlt,
 } from "react-icons/fa";
 
-// Realistic initial mock data for live opportunities published via Joub
-const INITIAL_LIVE_OPPORTUNITIES = [
-  {
-    _id: "live_001",
-    opportunityName: "Staff Cloud Reliability Architect",
-    organisationName: "Google",
-    organisationLogo: "https://www.google.com/favicon.ico",
-    companyId: "comp_001",
-    opportunityType: "Job",
-    opportunityLocation: "On-Site",
-    city: "Bangalore",
-    opportunityMode: "Full Time",
-    minExperience: 5,
-    maxExperience: 8,
-    salaryDisclosure: "35-50 LPA",
-    skillsRequired: ["GCP", "Kubernetes", "SRE", "Distributed Systems"],
-    applyLink: "https://careers.google.com/jobs/results/98712345/",
-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(),
-    views: 124,
-    status: "published",
-  },
-  {
-    _id: "live_002",
-    opportunityName: "Graduate Software Engineer (Freshers 2026)",
-    organisationName: "Microsoft",
-    organisationLogo: "https://c.s-microsoft.com/favicon.ico",
-    companyId: "comp_002",
-    opportunityType: "Job",
-    opportunityLocation: "Hybrid",
-    city: "Hyderabad",
-    opportunityMode: "Full Time",
-    minExperience: 0,
-    maxExperience: 1,
-    isForFreshers: true,
-    salaryDisclosure: "14-18 LPA",
-    skillsRequired: ["C#", "Azure", "Algorithms", "Data Structures"],
-    applyLink: "https://careers.microsoft.com/us/en/job/567890/Grad-Software",
-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 42).toISOString(),
-    views: 312,
-    status: "published",
-  },
-  {
-    _id: "live_003",
-    opportunityName: "Payments Infrastructure Intern",
-    organisationName: "Stripe",
-    organisationLogo: "https://stripe.com/favicon.ico",
-    companyId: "comp_003",
-    opportunityType: "Internship",
-    opportunityLocation: "WFH",
-    city: "",
-    opportunityMode: "Full Time",
-    minExperience: 0,
-    maxExperience: 0,
-    salaryDisclosure: "₹ 75,000/month",
-    skillsRequired: ["Ruby", "Go", "SQL", "APIs"],
-    applyLink: "https://stripe.com/jobs/listing/payments-intern",
-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 70).toISOString(),
-    views: 245,
-    status: "published",
-  },
-  {
-    _id: "live_004",
-    opportunityName: "Senior Systems Engineer - Routing & Dispatch",
-    organisationName: "Uber",
-    organisationLogo: "https://www.uber.com/favicon.ico",
-    companyId: "comp_004",
-    opportunityType: "Job",
-    opportunityLocation: "Hybrid",
-    city: "Bangalore",
-    opportunityMode: "Full Time",
-    minExperience: 3,
-    maxExperience: 6,
-    isForFreshers: false,
-    salaryDisclosure: "32-46 LPA",
-    skillsRequired: ["Golang", "Microservices", "Kafka", "High-Concurrency"],
-    applyLink: "https://www.uber.com/careers/list/systems-engineer-bangalore",
-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 96).toISOString(),
-    views: 389,
-    status: "published",
-  },
-];
-
 export default function LiveOpportunitiesSection({ onNavigateTab }) {
-  const [liveListings, setLiveListings] = useState(INITIAL_LIVE_OPPORTUNITIES);
-  const [loading, setLoading] = useState(false);
+  const [liveListings, setLiveListings] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("All");
   const [selectedCompany, setSelectedCompany] = useState("All");
@@ -111,7 +29,7 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
   // Unpublish Modal
   const [unpublishingItem, setUnpublishingItem] = useState(null);
 
-  // Fetch live opportunities from backend or retain mock state
+  // Fetch live opportunities from backend
   const fetchLiveListings = async () => {
     setLoading(true);
     try {
@@ -122,14 +40,18 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
           authorization: `Bearer ${token}`,
         },
       });
-      if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+      if (res.data?.success && Array.isArray(res.data.data)) {
         setLiveListings(res.data.data);
       } else {
-        setLiveListings(INITIAL_LIVE_OPPORTUNITIES);
+        setLiveListings([]);
       }
     } catch (err) {
-      console.warn("Backend live listings API not reachable or empty, using test state:", err);
-      setLiveListings(INITIAL_LIVE_OPPORTUNITIES);
+      console.error("Failed to fetch live opportunities:", err);
+      setLiveListings([]);
+      setActionNotice({
+        type: "error",
+        text: err.response?.data?.message || "Failed to load live opportunities from server.",
+      });
     } finally {
       setLoading(false);
     }

@@ -3,14 +3,15 @@
   width: 100%;
   max-width: 1200px;
   margin: 1.25rem auto 2.25rem;
-  padding: 0 calc(2rem + 0.5rem);
+  padding: 0;
   box-sizing: border-box;
 }
 
 .managed-companies-container {
+  width: 100%;
   background: #ffffff;
   border: 1px solid #e0f2f1;
-  border-radius: 18px;
+  border-radius: 24px;
   padding: 1.75rem 2rem;
   box-shadow: 0 4px 20px rgba(19, 131, 130, 0.06);
   display: flex;
@@ -71,10 +72,12 @@
     transform: scale(0.95);
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
   }
+
   70% {
     transform: scale(1);
     box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
   }
+
   100% {
     transform: scale(0.95);
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
@@ -205,10 +208,6 @@
 }
 
 @media (max-width: 992px) {
-  .managed-companies-banner {
-    padding: 0 1rem;
-  }
-
   .managed-companies-container {
     padding: 1.25rem 1.5rem;
   }

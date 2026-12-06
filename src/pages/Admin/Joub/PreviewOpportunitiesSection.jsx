@@ -24,126 +24,9 @@ import {
   FaClock,
 } from "react-icons/fa";
 
-// Initial realistic mock listings for Phase 2 frontend testing
-const INITIAL_PREVIEW_LISTINGS = [
-  {
-    _id: "prev_001",
-    opportunityName: "Junior Cloud Infrastructure Engineer",
-    organisationName: "Google",
-    organisationLogo: "https://www.google.com/favicon.ico",
-    opportunityType: "Job",
-    opportunityLocation: "On-Site",
-    city: "Bangalore",
-    state: "Karnataka",
-    country: "India",
-    opportunityMode: "Full Time",
-    isForFreshers: false,
-    minExperience: 1,
-    maxExperience: 3,
-    salaryType: "Range",
-    minRange: 14,
-    maxRange: 22,
-    salaryUnit: "LPA",
-    salaryDisclosure: "14-22 LPA",
-    skillsRequired: ["GCP", "Kubernetes", "Linux", "Terraform", "Go"],
-    applyLink: "https://careers.google.com/jobs/results/123456789/",
-    sourceUrl: "https://careers.google.com/jobs/results/",
-    scrapedAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-    aiRefined: true,
-    aiNotes: "Formatted description from raw HTML; categorized as Full-Time Cloud Engineering.",
-    status: "preview",
-    description: `As a Cloud Infrastructure Engineer, you will work on scaling Google Cloud systems, building resilient microservices, and automating infrastructure deployment across multi-region environments.\n\nKey Responsibilities:\n- Design, deploy, and maintain robust infrastructure on GCP.\n- Collaborate with site reliability engineers to ensure 99.99% uptime.\n- Write infrastructure as code using Terraform and Ansible.\n- Troubleshoot system issues and implement performance optimizations.\n\nQualifications:\n- B.Tech/B.E. in Computer Science or related technical discipline.\n- 1-3 years of hands-on experience with cloud infrastructure.\n- Strong proficiency in Linux fundamentals and container technologies.`,
-  },
-  {
-    _id: "prev_002",
-    opportunityName: "Software Engineering Intern - Frontend",
-    organisationName: "Microsoft",
-    organisationLogo: "https://c.s-microsoft.com/favicon.ico",
-    opportunityType: "Internship",
-    opportunityLocation: "Hybrid",
-    city: "Hyderabad",
-    state: "Telangana",
-    country: "India",
-    opportunityMode: "Full Time",
-    isForFreshers: true,
-    minExperience: 0,
-    maxExperience: 0,
-    minDuration: 6,
-    maxDuration: 6,
-    salaryType: "Fixed",
-    salaryAmount: 80000,
-    salaryUnit: "CTC",
-    salaryDisclosure: "₹ 80,000/month stipend",
-    skillsRequired: ["React", "TypeScript", "JavaScript", "HTML5", "CSS3"],
-    applyLink: "https://careers.microsoft.com/us/en/job/987654/Frontend-Intern",
-    sourceUrl: "https://careers.microsoft.com/us/en",
-    scrapedAt: new Date(Date.now() - 1000 * 60 * 110).toISOString(),
-    aiRefined: true,
-    aiNotes: "Extracted stipend from listing text; verified student eligibility requirements.",
-    status: "preview",
-    description: `Join Microsoft's Developer Experience team as an engineering intern. You will help build user-facing web tools and modern React web applications utilized by millions of developers worldwide.\n\nWhat you'll do:\n- Build accessible, high-performance UI components using React and TypeScript.\n- Participate in design reviews, automated test writing, and continuous integration.\n- Partner with UX designers and product managers to ship real customer features.\n\nWho should apply:\n- Enrolled in Bachelor's or Master's program graduating in 2026/2027.\n- Familiarity with modern JavaScript, CSS, and modern web frameworks.`,
-  },
-  {
-    _id: "prev_003",
-    opportunityName: "Backend Platform Engineer",
-    organisationName: "Stripe",
-    organisationLogo: "https://stripe.com/favicon.ico",
-    opportunityType: "Job",
-    opportunityLocation: "WFH",
-    city: "",
-    state: "",
-    country: "India",
-    opportunityMode: "Full Time",
-    isForFreshers: false,
-    minExperience: 2,
-    maxExperience: 5,
-    salaryType: "Range",
-    minRange: 20,
-    maxRange: 32,
-    salaryUnit: "LPA",
-    salaryDisclosure: "20-32 LPA",
-    skillsRequired: ["Ruby", "Java", "Distributed Systems", "SQL", "APIs"],
-    applyLink: "https://stripe.com/jobs/listing/platform-engineer-india",
-    sourceUrl: "https://stripe.com/jobs",
-    scrapedAt: new Date(Date.now() - 1000 * 60 * 210).toISOString(),
-    aiRefined: true,
-    aiNotes: "Remote role detected. Compensation normalized from annual figures.",
-    status: "preview",
-    description: `Stripe is looking for Backend Engineers to join our global financial infrastructure group. You will build core transaction processing services that handle billions of dollars in daily payment flows.\n\nScope:\n- Architect high-throughput, low-latency microservices with zero downtime.\n- Maintain high reliability standards across distributed database systems.\n- Write clean, maintainable, and well-tested code.\n\nRequirements:\n- 2-5 years experience developing production backend systems.\n- Deep understanding of relational databases and system design.\n- Excellent communication skills for remote teamwork.`,
-  },
-  {
-    _id: "prev_004",
-    opportunityName: "Data Infrastructure Engineer II",
-    organisationName: "Uber",
-    organisationLogo: "https://www.uber.com/favicon.ico",
-    opportunityType: "Job",
-    opportunityLocation: "On-Site",
-    city: "Bangalore",
-    state: "Karnataka",
-    country: "India",
-    opportunityMode: "Full Time",
-    isForFreshers: false,
-    minExperience: 2,
-    maxExperience: 4,
-    salaryType: "Range",
-    minRange: 28,
-    maxRange: 42,
-    salaryUnit: "LPA",
-    salaryDisclosure: "28-42 LPA",
-    skillsRequired: ["Kafka", "Apache Spark", "Python", "Go", "Distributed Storage"],
-    applyLink: "https://www.uber.com/careers/list/data-infra-eng-2",
-    sourceUrl: "https://www.uber.com/careers/list/",
-    scrapedAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-    aiRefined: true,
-    aiNotes: "Extracted high throughput stream processing requirements from career portal.",
-    status: "preview",
-    description: `Uber is looking for a Data Infrastructure Engineer II to join the Real-Time Data Platform team in Bangalore. You will be responsible for scaling stream processing systems handling millions of events per second.\n\nKey Responsibilities:\n- Maintain and optimize distributed Kafka clusters and Apache Spark pipelines.\n- Build self-serve ingestion tooling for engineering and analytics teams.\n- Ensure high availability, zero message loss, and sub-second latency for dispatch metrics.\n\nQualifications:\n- B.Tech/M.Tech in Computer Science.\n- 2-4 years experience with distributed big-data technologies (Kafka, Spark, Flink).\n- Strong programming skills in Go, Java, or Python.`,
-  },
-];
-
 export default function PreviewOpportunitiesSection({ onNavigateTab }) {
-  const [opportunities, setOpportunities] = useState(INITIAL_PREVIEW_LISTINGS);
-  const [loading, setLoading] = useState(false);
+  const [opportunities, setOpportunities] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("All"); // All | Job | Internship
   const [actionMessage, setActionMessage] = useState(null);
@@ -168,7 +51,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
   const [editDescription, setEditDescription] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Fetch from backend or retain state
+  // Fetch preview opportunities from backend
   const fetchPreviewQueue = async () => {
     setLoading(true);
     try {
@@ -179,14 +62,18 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
           authorization: `Bearer ${token}`,
         },
       });
-      if (res.data?.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+      if (res.data?.success && Array.isArray(res.data.data)) {
         setOpportunities(res.data.data);
       } else {
-        setOpportunities(INITIAL_PREVIEW_LISTINGS);
+        setOpportunities([]);
       }
     } catch (err) {
-      console.warn("Backend API not reachable or empty, using frontend test state:", err);
-      setOpportunities(INITIAL_PREVIEW_LISTINGS);
+      console.error("Failed to fetch preview queue:", err);
+      setOpportunities([]);
+      setActionMessage({
+        type: "error",
+        text: err.response?.data?.message || "Failed to load preview queue from server.",
+      });
     } finally {
       setLoading(false);
     }
@@ -232,7 +119,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
     setSavingEdit(false);
   };
 
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingItem) return;
 
@@ -241,8 +128,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const updated = {
-      ...editingItem,
+    const payload = {
       opportunityName: editTitle.trim(),
       organisationName: editCompany.trim(),
       opportunityType: editType,
@@ -258,16 +144,38 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
       description: editDescription.trim(),
     };
 
-    setOpportunities((prev) =>
-      prev.map((item) => (item._id === editingItem._id ? updated : item))
-    );
+    setSavingEdit(true);
+    try {
+      const token = getAccessToken();
+      await axios.put(`${API_URL}api/v1/joub/preview/${editingItem._id}`, payload, {
+        headers: {
+          accessToken: token,
+          authorization: `Bearer ${token}`,
+        },
+      });
 
-    setActionMessage({
-      type: "success",
-      text: `Updated "${updated.opportunityName}" successfully.`,
-    });
-    setTimeout(() => setActionMessage(null), 4000);
-    handleCloseEdit();
+      const updated = {
+        ...editingItem,
+        ...payload,
+      };
+
+      setOpportunities((prev) =>
+        prev.map((item) => (item._id === editingItem._id ? updated : item))
+      );
+
+      setActionMessage({
+        type: "success",
+        text: `Updated "${updated.opportunityName}" in preview queue.`,
+      });
+      setTimeout(() => setActionMessage(null), 4000);
+      handleCloseEdit();
+    } catch (err) {
+      setSavingEdit(false);
+      setActionMessage({
+        type: "error",
+        text: err.response?.data?.message || "Failed to save preview opportunity edits.",
+      });
+    }
   };
 
   const handlePublish = async (item) => {

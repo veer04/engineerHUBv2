@@ -56,9 +56,9 @@ export default function JoubDashboard() {
   };
 
   const [stats, setStats] = useState({
-    companies: 4,
-    preview: 4,
-    live: 4,
+    companies: 0,
+    preview: 0,
+    live: 0,
   });
 
   useEffect(() => {
@@ -80,26 +80,22 @@ export default function JoubDashboard() {
 
         setStats({
           companies:
-            empRes.status === "fulfilled" &&
-            Array.isArray(empRes.value?.data?.data) &&
-            empRes.value.data.data.length > 0
+            empRes.status === "fulfilled" && Array.isArray(empRes.value?.data?.data)
               ? empRes.value.data.data.length
-              : 4,
+              : 0,
           preview:
-            prevRes.status === "fulfilled" &&
-            Array.isArray(prevRes.value?.data?.data) &&
-            prevRes.value.data.data.length > 0
+            prevRes.status === "fulfilled" && Array.isArray(prevRes.value?.data?.data)
               ? prevRes.value.data.data.length
-              : 4,
+              : 0,
           live:
-            liveRes.status === "fulfilled" &&
-            Array.isArray(liveRes.value?.data?.data) &&
-            liveRes.value.data.data.length > 0
+            liveRes.status === "fulfilled" && Array.isArray(liveRes.value?.data?.data)
               ? liveRes.value.data.data.length
-              : 4,
+              : 0,
         });
       } catch (err) {
-        // Retain 4 as fallback
+        if (isMounted) {
+          setStats({ companies: 0, preview: 0, live: 0 });
+        }
       }
     };
 
