@@ -9,6 +9,7 @@ import ExploreOtherPages from './ExploreOtherPages/ExploreOtherPages';
 import TestimonialsSection from './TestimonialsSection/TestimonialsSection';
 import AdsenseComp from "../../components/AdsenseComp/AdsenseComp";
 import { SEO } from "../../components/SEO/SEO.jsx";
+import ManagedCompaniesBanner from "./ManagedCompaniesBanner";
 
 // Search Section Component
 const SearchSection = () => {
@@ -309,6 +310,8 @@ const CompanyNew = () => {
     >
       <main className="company-new">
         <SearchSection />
+
+        <ManagedCompaniesBanner />
 
         <JobsSegment />
         {/* AD-1 */}

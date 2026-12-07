@@ -104,6 +104,9 @@ const SubscriptionAdminPage = lazy(() =>
 const HiringAdminPage = lazy(() =>
   import("./pages/Admin/HiringAdminPage.jsx")
 );
+const JoubDashboard = lazy(() =>
+  import("./pages/Admin/Joub/JoubDashboard.jsx")
+);
 const PricingPage = lazy(() => import("./pages/Company/Pricing/PricingPage.jsx"));
 const JobBoard = lazy(() => import("./pages/Company/Board/JobBoard.jsx"));
 const InterviewLobby = lazy(() => import("./pages/Company/Board/InterviewSegment/InterviewLobby.jsx"));
@@ -149,6 +152,12 @@ const InternshipPageNew = lazy(() =>
 );
 const IndividualJobNew = lazy(() =>
   import("./pages/Company/Jobs/IndividualJobNew.jsx")
+);
+const AllCompaniesPage = lazy(() =>
+  import("./pages/Company/AllCompaniesPage.jsx")
+);
+const DedicatedCompanyProfilePage = lazy(() =>
+  import("./pages/Company/DedicatedCompanyProfilePage.jsx")
 );
 // const HostingNotes = lazy(() => import("./pages/Hosting/HostingNotes.jsx"));
 const GetFeaturedForm = lazy(() =>
@@ -233,6 +242,7 @@ function App() {
     location.pathname.startsWith("/assessment-proctor/") ||
     location.pathname.startsWith("/ai-interview-proctor/") ||
     location.pathname.startsWith("/ai-interview-feedback/");
+  const isAdminRoute = location.pathname.startsWith("/admin");
 
   // Employer product ID — booking page accessible from /connect or /employer
   const EMPLOYER_MEET_ID = "67a107c89d57a46e99582bd1";
@@ -265,10 +275,10 @@ function App() {
     return false;
   })();
 
-  // Top web navbar: hide for board/assessment routes + ALL booking pages
-  const shouldHideTopNavbar = isBoardRoute || isCandidateAssessmentRoute || isProctoringReportRoute || isAnyBookingRoute;
-  // Mobile sticky navbar: hide for board/assessment routes + ALL booking pages
-  const shouldHideMobileNavbar = isBoardRoute || isCandidateAssessmentRoute || isProctoringReportRoute || isAnyBookingRoute;
+  // Top web navbar: hide for board/assessment routes, admin panel, and booking pages
+  const shouldHideTopNavbar = isBoardRoute || isCandidateAssessmentRoute || isProctoringReportRoute || isAnyBookingRoute || isAdminRoute;
+  // Mobile sticky navbar: hide for board/assessment routes, admin panel, and booking pages
+  const shouldHideMobileNavbar = isBoardRoute || isCandidateAssessmentRoute || isProctoringReportRoute || isAnyBookingRoute || isAdminRoute;
   // Shared alias for body-class and ProfilePopUp gating (union of both)
   const shouldHideNavbar = shouldHideTopNavbar || shouldHideMobileNavbar;
 
@@ -465,8 +475,13 @@ function App() {
             <Route path="internship" element={<HostingInternship />} />
             <Route path="*" element={<Navigate to="/employer" replace />} />
           </Route>
+          <Route path="/companies">
+            <Route index element={<AllCompaniesPage />} />
+            <Route path=":companyId" element={<DedicatedCompanyProfilePage />} />
+          </Route>
           <Route path="/career">
             <Route path="" element={<CompanyNew />} />
+            <Route path="companies" element={<AllCompaniesPage />} />
             <Route path="pricing" element={<PricingPage />} />
             <Route path="plans" element={<PricingPage />} />
             <Route path="jobs">
@@ -626,6 +641,10 @@ function App() {
             <Route path="subscriptions">
               <Route index element={<SubscriptionAdminPage />} />
             </Route>
+            <Route path="joub">
+              <Route index element={<JoubDashboard />} />
+              <Route path=":section" element={<JoubDashboard />} />
+            </Route>
           </Route>
 
           {/* <Route path="/profiledashboard" element={<ProfileDashboard />} />
@@ -650,7 +669,7 @@ function App() {
           /> */}
         </Routes>
       </Suspense>
-      {!isCandidateAssessmentRoute && !isProctoringReportRoute && <NewFooter />}
+      {!isCandidateAssessmentRoute && !isProctoringReportRoute && !isAdminRoute && <NewFooter />}
     </SEOProvider>
   );
 }
