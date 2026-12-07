@@ -72,11 +72,14 @@ export default function JoubDashboard() {
         };
         const [empRes, prevRes, liveRes] = await Promise.allSettled([
           axios.get(`${API_URL}api/v1/joub/employers`, { headers }),
-          axios.get(`${API_URL}api/v1/joub/preview`, { headers }),
+          axios.get(`${API_URL}api/v1/joub/preview?page=1&limit=1`, { headers }),
           axios.get(`${API_URL}api/v1/joub/live`, { headers }),
         ]);
 
         if (!isMounted) return;
+
+        const prevPayload =
+          prevRes.status === "fulfilled" ? prevRes.value?.data?.data : null;
 
         setStats({
           companies:
@@ -84,8 +87,10 @@ export default function JoubDashboard() {
               ? empRes.value.data.data.length
               : 0,
           preview:
-            prevRes.status === "fulfilled" && Array.isArray(prevRes.value?.data?.data)
-              ? prevRes.value.data.data.length
+            typeof prevPayload?.total === "number"
+              ? prevPayload.total
+              : Array.isArray(prevPayload)
+              ? prevPayload.length
               : 0,
           live:
             liveRes.status === "fulfilled" && Array.isArray(liveRes.value?.data?.data)

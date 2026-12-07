@@ -229,63 +229,98 @@
   }
 }
 
-/* Responsive Styles */
+/* Responsive Styles (mobile view only for search bar & Jobs/Internships cards) */
 @media screen and (max-width: 768px) {
   .company-new {
-    padding: 24px 16px 60px;
+    padding: 20px 16px 60px;
   }
 
   .search-section {
-    --search-input-height: 40px;
-    margin: 0 auto 0.75rem;
-    padding: 0 calc(1.5rem + 0.5rem);
+    --search-input-height: 44px;
+    margin: 0 auto 0.65rem;
+    padding: 0;
   }
 
   .search-section__row {
     flex-direction: column;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: stretch;
-    gap: 1rem;
+    gap: 0.7rem;
   }
 
   .search-section .search-container {
+    width: 100%;
     max-width: 100%;
-  }
-
-  .search-section .quick-links {
-    justify-content: center;
-    flex-wrap: wrap;
   }
 
   .search-section .search-container input {
     height: var(--search-input-height);
-    font-size: 0.875rem;
-    padding: 0 40px;
+    font-size: 0.9rem;
+    padding: 0 18px 0 42px;
+    border-radius: 999px;
+  }
+
+  .search-section .quick-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+    width: 100%;
   }
 
   .search-section .quick-link-btn {
-    height: var(--search-input-height);
-    min-height: var(--search-input-height);
-    padding: 0 22px;
+    width: 100%;
+    height: 42px;
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 12px;
     font-size: 0.9rem;
-    font-weight: 600;
+    font-weight: 700;
+  }
+
+  .search-section .quick-link-btn:first-child {
+    background: #d9f3f2;
+    color: #014051;
+    border: 1px solid #8fd8d5;
+    box-shadow: 0 2px 6px rgba(18, 131, 129, 0.1);
+  }
+
+  .search-section .quick-link-btn:first-child:hover,
+  .search-section .quick-link-btn:first-child.active {
+    background: #c5ecea;
+    color: #013340;
+    border-color: #128381;
+  }
+
+  .search-section .quick-link-btn:nth-child(2) {
+    background: #ffffff;
+    color: #128381;
+    border: 1px solid #99e2df;
+    box-shadow: 0 2px 6px rgba(18, 131, 129, 0.08);
+  }
+
+  .search-section .quick-link-btn:nth-child(2):hover,
+  .search-section .quick-link-btn:nth-child(2).active {
+    background: #f0fdfa;
+    color: #014051;
+    border-color: #128381;
   }
 }
 
 @media screen and (max-width: 480px) {
   .company-new {
-    padding: 16px 12px 40px;
+    padding: 16px 12px 48px;
   }
 
   .search-section .quick-links {
-    gap: 0.75rem;
+    gap: 0.65rem;
   }
 
   .search-section .quick-link-btn {
-    height: var(--search-input-height, 40px);
-    min-height: var(--search-input-height, 40px);
-    padding: 0 18px;
-    font-size: 0.8125rem;
+    height: 42px;
+    min-height: 42px;
+    padding: 0 12px;
+    font-size: 0.875rem;
+    border-radius: 12px;
   }
 }
 

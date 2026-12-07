@@ -236,38 +236,164 @@
   transform: translateX(4px);
 }
 
-/* Discover More Companies Grid (4-col desktop, vertical progressive scroll on mobile) */
-.directory-feed-wrap {
+/* Discover More Companies Smooth Infinite Carousel */
+.directory-carousel-viewport {
   width: 100%;
+  overflow: hidden;
+  padding: 0.45rem 0 0.65rem;
+  mask-image: linear-gradient(to right, transparent 0%, #000 2.5%, #000 97.5%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 2.5%, #000 97.5%, transparent 100%);
 }
 
-.directory-feed-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.directory-marquee-track {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
   gap: 1.25rem;
-  width: 100%;
+  animation: directoryMarqueeLoop var(--directory-carousel-duration, 180s) linear infinite;
+  will-change: transform;
 }
 
-.directory-scroll-sentinel {
-  width: 100%;
-  height: 1px;
+.directory-carousel-viewport:hover .directory-marquee-track,
+.directory-carousel-viewport:focus-within .directory-marquee-track {
+  animation-play-state: paused;
 }
 
-@media (max-width: 1100px) {
-  .directory-feed-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.directory-marquee-group {
+  display: flex;
+  align-items: stretch;
+  gap: 1.25rem;
+}
+
+.directory-marquee-group .company-directory-card {
+  width: 280px;
+  flex-shrink: 0;
+  height: auto;
+}
+
+@keyframes directoryMarqueeLoop {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(-50% - 0.625rem), 0, 0);
+  }
+}
+
+@media (max-width: 992px) {
+  .directory-marquee-track,
+  .directory-marquee-group {
+    gap: 1rem;
+  }
+
+  .directory-marquee-group .company-directory-card {
+    width: 260px;
+  }
+
+  @keyframes directoryMarqueeLoop {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      transform: translate3d(calc(-50% - 0.5rem), 0, 0);
+    }
   }
 }
 
 @media (max-width: 640px) {
-  .directory-feed-grid {
-    grid-template-columns: 1fr;
-    gap: 0.9rem;
+  .directory-carousel-viewport {
+    padding: 0.3rem 0 0.45rem;
+    mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
   }
 
-  .directory-feed-grid .company-directory-card {
-    width: 100%;
-    padding: 1.1rem;
-    gap: 0.85rem;
+  .directory-marquee-track,
+  .directory-marquee-group {
+    gap: 0.75rem;
+  }
+
+  .directory-marquee-group .company-directory-card {
+    width: 235px;
+    padding: 1rem;
+    gap: 0.75rem;
+    border-radius: 14px;
+  }
+
+  .directory-marquee-group .company-logo-frame {
+    width: 46px;
+    height: 46px;
+    padding: 6px;
+    border-radius: 10px;
+  }
+
+  .directory-marquee-group .hiring-active-badge,
+  .directory-marquee-group .hiring-inactive-badge {
+    font-size: 0.68rem;
+    padding: 0.22rem 0.52rem;
+  }
+
+  .directory-marquee-group .company-title {
+    font-size: 1rem;
+  }
+
+  .directory-marquee-group .company-industry-tag {
+    font-size: 0.76rem;
+  }
+
+  .directory-marquee-group .company-location-row {
+    font-size: 0.72rem;
+  }
+
+  .directory-marquee-group .opportunities-summary-box {
+    padding: 0.55rem 0.7rem;
+    border-radius: 10px;
+  }
+
+  .directory-marquee-group .opportunities-icon-badge {
+    width: 28px;
+    height: 28px;
+    font-size: 0.78rem;
+  }
+
+  .directory-marquee-group .opportunities-title {
+    font-size: 0.76rem;
+  }
+
+  .directory-marquee-group .opportunities-subtitle {
+    font-size: 0.66rem;
+  }
+
+  .directory-marquee-group .opportunities-count {
+    font-size: 1.05rem;
+  }
+
+  .directory-marquee-group .card-footer-cta {
+    padding-top: 0.65rem;
+    font-size: 0.78rem;
+  }
+
+  @keyframes directoryMarqueeLoop {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      transform: translate3d(calc(-50% - 0.375rem), 0, 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .directory-carousel-viewport {
+    overflow-x: auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .directory-marquee-track {
+    animation: none;
+  }
+
+  .directory-marquee-group.marquee-clone {
+    display: none;
   }
 }

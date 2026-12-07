@@ -212,23 +212,35 @@ export default function MobileNavbar() {
     }
   }, [location.pathname, setSelectedPageNavbar]);
 
-  const isEmployerRole =
-    userRole === "Organization" || userRole === "Employer";
-
   const isEmployerMobileNav =
-    isEmployerRole ||
     location.pathname.startsWith("/employer") ||
     location.pathname.startsWith("/host") ||
     location.pathname.startsWith("/organization") ||
-    location.pathname.includes("pricing");
+    location.pathname.includes("pricing") ||
+    location.pathname === "/plans" ||
+    location.pathname.endsWith("/plans");
 
   useEffect(() => {
-    if (!isEmployerMobileNav) return;
+    if (!isEmployerMobileNav) {
+      if (
+        location.pathname.startsWith("/career") ||
+        location.pathname.startsWith("/companies")
+      ) {
+        setSelectedPageNavbar("career");
+      } else if (location.pathname.startsWith("/referrals")) {
+        setSelectedPageNavbar("services");
+      }
+      return;
+    }
     if (location.pathname.startsWith("/host")) {
       setSelectedPageNavbar("employer-host");
     } else if (location.pathname.startsWith("/employer")) {
       setSelectedPageNavbar("employer-connect");
-    } else if (location.pathname.includes("pricing")) {
+    } else if (
+      location.pathname.includes("pricing") ||
+      location.pathname === "/plans" ||
+      location.pathname.endsWith("/plans")
+    ) {
       setSelectedPageNavbar("pricing");
     } else if (
       location.pathname.startsWith("/organization") ||

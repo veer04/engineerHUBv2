@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaBriefcase, FaChevronRight, FaMapMarkerAlt } from "react-icons/fa";
 import "./CompanyDirectoryCard.css";
@@ -11,7 +11,7 @@ export const getOpportunitiesCount = (comp) =>
  * Structured company directory card showing logo, status, metadata,
  * unified Opportunities count (jobs + internships), and CTA.
  */
-export function CompanyDirectoryCard({ company }) {
+export function CompanyDirectoryCard({ company, isClone = false }) {
   const navigate = useNavigate();
   const [logoFailed, setLogoFailed] = useState(false);
 
@@ -23,7 +23,7 @@ export function CompanyDirectoryCard({ company }) {
       className="company-directory-card"
       onClick={() => navigate(`/companies/${company._id}`)}
       role="button"
-      tabIndex={0}
+      tabIndex={isClone ? -1 : 0}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -97,64 +97,49 @@ export function CompanyDirectoryCard({ company }) {
 }
 
 /**
- * 4-column desktop grid that switches to a vertical progressive-loading list on mobile.
+ * Smooth infinite-loop horizontal carousel displaying all companies on desktop and mobile.
  */
-export function CompanyDirectoryFeed({ companies = [], batchSize = 4 }) {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(max-width: 640px)").matches
-      : false
-  );
-  const [visibleCount, setVisibleCount] = useState(batchSize);
-  const sentinelRef = useRef(null);
+export function CompanyDirectoryFeed({ companies = [] }) {
+  if (!Array.isArray(companies) || companies.length === 0) {
+    return null;
+  }
 
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-    const mq = window.matchMedia("(max-width: 640px)");
-    const handleChange = (e) => setIsMobile(e.matches);
-    setIsMobile(mq.matches);
-    mq.addEventListener("change", handleChange);
-    return () => mq.removeEventListener("change", handleChange);
-  }, []);
+  // Ensure enough cards in the base track when only a few companies exist so the loop stays seamless
+  const baseCompanies =
+    companies.length >= 6
+      ? companies
+      : Array.from(
+          { length: Math.ceil(6 / companies.length) },
+          () => companies
+        ).flat();
 
-  useEffect(() => {
-    setVisibleCount(batchSize);
-  }, [companies, batchSize]);
-
-  const hasMoreOnMobile = isMobile && visibleCount < companies.length;
-
-  useEffect(() => {
-    if (!hasMoreOnMobile || !sentinelRef.current) return undefined;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisibleCount((prev) => Math.min(companies.length, prev + batchSize));
-        }
-      },
-      { rootMargin: "220px 0px" }
-    );
-    observer.observe(sentinelRef.current);
-    return () => observer.disconnect();
-  }, [hasMoreOnMobile, companies.length, batchSize]);
-
-  const displayedCompanies = isMobile
-    ? companies.slice(0, visibleCount)
-    : companies.slice(0, batchSize);
+  // ~5s per card keeps scroll speed steady regardless of total company count
+  const durationSeconds = Math.max(25, baseCompanies.length * 5);
 
   return (
-    <div className="directory-feed-wrap">
-      <div className="directory-feed-grid">
-        {displayedCompanies.map((comp) => (
-          <CompanyDirectoryCard key={comp._id} company={comp} />
-        ))}
+    <div
+      className="directory-carousel-viewport"
+      style={{ "--directory-carousel-duration": `${durationSeconds}s` }}
+    >
+      <div className="directory-marquee-track">
+        <div className="directory-marquee-group">
+          {baseCompanies.map((comp, idx) => (
+            <CompanyDirectoryCard
+              key={`primary-${comp._id}-${idx}`}
+              company={comp}
+            />
+          ))}
+        </div>
+        <div className="directory-marquee-group marquee-clone" aria-hidden="true">
+          {baseCompanies.map((comp, idx) => (
+            <CompanyDirectoryCard
+              key={`clone-${comp._id}-${idx}`}
+              company={comp}
+              isClone
+            />
+          ))}
+        </div>
       </div>
-      {hasMoreOnMobile && (
-        <div
-          ref={sentinelRef}
-          className="directory-scroll-sentinel"
-          aria-hidden="true"
-        />
-      )}
     </div>
   );
 }

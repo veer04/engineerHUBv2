@@ -114,7 +114,9 @@ const InternshipCardNew = ({ details }) => {
       <div className="job-card-new">
         <div className={`company-info ${showLogo ? "has-logo" : ""}`}>
           <h3 className="company-name">{details?.organisationName}</h3>
-          <h2 className="job-title">{details?.opportunityName}</h2>
+          <h2 className="job-title" title={details?.opportunityName}>
+            {details?.opportunityName}
+          </h2>
         </div>
 
         <div className="job-details">

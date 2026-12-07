@@ -3,6 +3,11 @@ import axios from "axios";
 import { API_URL } from "../../../services/APIUtils";
 import { getAccessToken } from "../../../features/User/UserDetails";
 import {
+  showJoubToast,
+  startJoubLoadingToast,
+  resolveJoubToast,
+} from "./joubToast";
+import {
   FaBuilding,
   FaExternalLinkAlt,
   FaEdit,
@@ -23,7 +28,6 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [scrapingId, setScrapingId] = useState(null);
-  const [actionMessage, setActionMessage] = useState(null);
 
   // Edit Modal State
   const [editingProfile, setEditingProfile] = useState(null);
@@ -55,10 +59,10 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
     } catch (err) {
       console.error("Failed to fetch employer profiles:", err);
       setProfiles([]);
-      setActionMessage({
-        type: "error",
-        text: err.response?.data?.message || "Failed to load employer profiles from server.",
-      });
+      showJoubToast(
+        "error",
+        err.response?.data?.message || "Failed to load employer profiles from server."
+      );
     } finally {
       setLoading(false);
     }
@@ -122,28 +126,27 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
           },
         }
       );
+      setProfiles((prev) =>
+        prev.map((p) => (p._id === editingProfile._id ? updatedData : p))
+      );
+      setSavingEdit(false);
+      handleCloseEdit();
+      showJoubToast("success", `Successfully updated profile for ${updatedData.name}`, 4000);
     } catch (err) {
-      console.warn("Backend PUT API not mounted yet, updating frontend state:", err);
+      setSavingEdit(false);
+      const status = err.response?.status;
+      showJoubToast(
+        status && status < 500 ? "warning" : "error",
+        err.response?.data?.message || `Failed to update profile for ${editName.trim()}.`
+      );
     }
-
-    setProfiles((prev) =>
-      prev.map((p) => (p._id === editingProfile._id ? updatedData : p))
-    );
-    setSavingEdit(false);
-    handleCloseEdit();
-    setActionMessage({
-      type: "success",
-      text: `Successfully updated profile for ${updatedData.name}`,
-    });
-    setTimeout(() => setActionMessage(null), 4000);
   };
 
   const handleTriggerScrape = async (profile) => {
     setScrapingId(profile._id);
-    setActionMessage({
-      type: "info",
-      text: `Scraping initiated for ${profile.name}. Checking ${profile.careerPageUrl}...`,
-    });
+    const toastId = startJoubLoadingToast(
+      `Scraping ${profile.name} (${profile.careerPageUrl})...`
+    );
 
     try {
       const token = getAccessToken();
@@ -157,12 +160,7 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
           },
         }
       );
-    } catch (err) {
-      console.warn("Backend scrape endpoint simulated during frontend phase:", err);
-    }
 
-    // Simulate completion
-    setTimeout(() => {
       setScrapingId(null);
       setProfiles((prev) =>
         prev.map((p) =>
@@ -175,12 +173,22 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
             : p
         )
       );
-      setActionMessage({
-        type: "success",
-        text: `Scrape finished for ${profile.name}! Discovered listings sent to Preview Opportunities queue.`,
-      });
-      setTimeout(() => setActionMessage(null), 5000);
-    }, 1800);
+      resolveJoubToast(
+        toastId,
+        "success",
+        `Scrape finished for ${profile.name}! Discovered listings sent to Preview Opportunities queue.`,
+        5000
+      );
+    } catch (err) {
+      setScrapingId(null);
+      const status = err.response?.status;
+      resolveJoubToast(
+        toastId,
+        status && status < 500 ? "warning" : "error",
+        err.response?.data?.message || `Scrape failed for ${profile.name}.`,
+        5500
+      );
+    }
   };
 
   const filteredProfiles = profiles.filter(
@@ -213,18 +221,6 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
           <FaPlus /> Add Employer
         </button>
       </div>
-
-      {/* Action Notice */}
-      {actionMessage && (
-        <div className={`form-alert ${actionMessage.type === "error" ? "error" : "success"}`}>
-          {actionMessage.type === "error" ? (
-            <FaExclamationTriangle style={{ marginRight: "0.5rem" }} />
-          ) : (
-            <FaCheckCircle style={{ marginRight: "0.5rem" }} />
-          )}
-          {actionMessage.text}
-        </div>
-      )}
 
       {/* Search Bar */}
       <div className="joub-filter-toolbar">
@@ -299,7 +295,7 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
                         }}
                       />
                       <div>
-                        <strong>{comp.name}</strong>
+                        <strong title={comp.name}>{comp.name}</strong>
                         <a
                           href={`/companies/${comp._id}`}
                           target="_blank"
@@ -315,7 +311,9 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
 
                   {/* Email */}
                   <td>
-                    <span className="email-text">{comp.email}</span>
+                    <span className="email-text" title={comp.email}>
+                      {comp.email}
+                    </span>
                   </td>
 
                   {/* Career Page URL */}
@@ -407,86 +405,90 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
 
             <form onSubmit={handleSaveEdit}>
               <div className="joub-modal-body">
-                <div className="form-input-group">
-                  <label htmlFor="edit-name">Company Name *</label>
-                  <input
-                    id="edit-name"
-                    type="text"
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-input-group">
-                  <label htmlFor="edit-email">Email Address *</label>
-                  <input
-                    id="edit-email"
-                    type="email"
-                    value={editEmail}
-                    onChange={(e) => setEditEmail(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-input-group">
-                  <label htmlFor="edit-career-url">Career Page URL (Scraping Source) *</label>
-                  <input
-                    id="edit-career-url"
-                    type="url"
-                    value={editCareerUrl}
-                    onChange={(e) => setEditCareerUrl(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="form-input-group">
-                  <label htmlFor="edit-linkedin">LinkedIn Profile URL</label>
-                  <input
-                    id="edit-linkedin"
-                    type="url"
-                    value={editLinkedIn}
-                    onChange={(e) => setEditLinkedIn(e.target.value)}
-                  />
-                </div>
-
-                {/* Logo Editor */}
-                <div className="form-input-group file-field">
-                  <label>Company Logo</label>
-                  <div className="image-choice-inputs">
+                <div className="form-input-grid">
+                  <div className="form-input-group">
+                    <label htmlFor="edit-name">Company Name *</label>
                     <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const f = e.target.files[0];
-                        if (f) {
-                          setEditLogoFile(f);
-                          setEditLogoUrl("");
-                          setEditPreviewLogo(URL.createObjectURL(f));
-                        }
-                      }}
-                      className="snapshot-file-input"
+                      id="edit-name"
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      required
                     />
-                    <span className="choice-divider">or Logo URL:</span>
+                  </div>
+
+                  <div className="form-input-group">
+                    <label htmlFor="edit-email">Email Address *</label>
                     <input
+                      id="edit-email"
+                      type="email"
+                      value={editEmail}
+                      onChange={(e) => setEditEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-input-group">
+                    <label htmlFor="edit-career-url">Career Page URL (Scraping Source) *</label>
+                    <input
+                      id="edit-career-url"
                       type="url"
-                      value={editLogoUrl}
-                      onChange={(e) => {
-                        setEditLogoUrl(e.target.value);
-                        setEditLogoFile(null);
-                        setEditPreviewLogo(e.target.value);
-                      }}
-                      placeholder="https://domain.com/logo.png"
+                      value={editCareerUrl}
+                      onChange={(e) => setEditCareerUrl(e.target.value)}
+                      required
                     />
                   </div>
-                </div>
 
-                {editPreviewLogo && (
-                  <div className="modal-logo-preview">
-                    <span className="preview-label">Logo Preview:</span>
-                    <img src={editPreviewLogo} alt="Logo" className="modal-logo-img" />
+                  <div className="form-input-group">
+                    <label htmlFor="edit-linkedin">LinkedIn Profile URL</label>
+                    <input
+                      id="edit-linkedin"
+                      type="url"
+                      value={editLinkedIn}
+                      onChange={(e) => setEditLinkedIn(e.target.value)}
+                    />
                   </div>
-                )}
+
+                  {/* Logo Editor */}
+                  <div className="form-input-group full-width">
+                    <label>Company Logo</label>
+                    <div className="image-choice-inputs">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const f = e.target.files[0];
+                          if (f) {
+                            setEditLogoFile(f);
+                            setEditLogoUrl("");
+                            setEditPreviewLogo(URL.createObjectURL(f));
+                          }
+                        }}
+                        className="snapshot-file-input"
+                      />
+                      <span className="choice-divider">or Logo URL:</span>
+                      <input
+                        type="url"
+                        value={editLogoUrl}
+                        onChange={(e) => {
+                          setEditLogoUrl(e.target.value);
+                          setEditLogoFile(null);
+                          setEditPreviewLogo(e.target.value);
+                        }}
+                        placeholder="https://domain.com/logo.png"
+                      />
+                    </div>
+                  </div>
+
+                  {editPreviewLogo && (
+                    <div className="form-input-group full-width">
+                      <div className="modal-logo-preview">
+                        <span className="preview-label">Logo Preview:</span>
+                        <img src={editPreviewLogo} alt="Logo" className="modal-logo-img" />
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="joub-modal-footer">

@@ -117,7 +117,7 @@ export default function DedicatedCompanyProfilePage() {
         />
       </Helmet>
 
-      {/* Top Navigation */}
+      {/* Top Navigation (commented out so profile card starts at top)
       <div className="profile-top-bar">
         <button
           type="button"
@@ -134,6 +134,7 @@ export default function DedicatedCompanyProfilePage() {
           <FaShareAlt /> {copiedShare ? "Link Copied!" : "Share Profile"}
         </button>
       </div>
+      */}
 
       {/* 1. Company Header Area */}
       <header className="profile-header-card">
@@ -151,13 +152,14 @@ export default function DedicatedCompanyProfilePage() {
             />
           </div>
 
+          <div className="company-title-row">
+            <h1>{company.name}</h1>
+          </div>
+
           <div className="profile-info-block">
-            <div className="company-title-row">
-              <h1>{company.name}</h1>
-              {company.industry && (
-                <span className="industry-badge">{company.industry}</span>
-              )}
-            </div>
+            {company.industry && (
+              <span className="industry-badge">{company.industry}</span>
+            )}
 
             {company.headquarters && (
               <div className="location-row">
@@ -179,7 +181,7 @@ export default function DedicatedCompanyProfilePage() {
                   rel="noopener noreferrer"
                   className="profile-link-btn career"
                 >
-                  <FaGlobe /> Official Career Page <FaExternalLinkAlt className="ext-icon" />
+                  <FaGlobe /> Career Page <FaExternalLinkAlt className="ext-icon" />
                 </a>
               )}
               {company.linkedIn && (
@@ -200,16 +202,24 @@ export default function DedicatedCompanyProfilePage() {
       {/* Main 2-Column Content Layout (70% Job Cards, 30% Right Ad Space) */}
       <div className="profile-body-layout">
         {/* Left Column (70%): Opportunities Feed */}
-        <main className="profile-central-content">
+        <div className="profile-central-content">
           <div className="opportunities-feed">
             {opportunitiesList.length === 0 ? (
               <div className="no-opportunities-card">
-                <FaBriefcase className="empty-icon" />
-                <h3>No Open Positions Right Now</h3>
+                <div className="empty-orbit-badge" aria-hidden="true">
+                  <span className="empty-orbit-ring" />
+                  <FaBriefcase className="empty-icon" />
+                </div>
+                <span className="empty-sync-pill">
+                  <span className="empty-sync-dot" />
+                  Auto-Synced Career Portal
+                </span>
+                <h3>No Live Openings Right Now</h3>
                 <p>
-                  Check back later or explore opportunities at other companies.
+                  We check {company.name}&apos;s career portal periodically for new
+                  roles. Check back soon or browse other hiring companies.
                 </p>
-                <Link to="/companies" className="listing-view-details-link">
+                <Link to="/companies" className="empty-explore-btn">
                   Explore All Companies <FaChevronRight />
                 </Link>
               </div>
@@ -296,7 +306,7 @@ export default function DedicatedCompanyProfilePage() {
               ))
             )}
           </div>
-        </main>
+        </div>
 
         {/* Right Column (30%): Reserved Advertisement Space */}
         <aside className="profile-ad-slot-right" aria-label="Advertisement">

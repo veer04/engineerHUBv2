@@ -4,6 +4,11 @@ import { Link } from "react-router-dom";
 import { API_URL } from "../../../services/APIUtils";
 import { getAccessToken } from "../../../features/User/UserDetails";
 import {
+  showJoubToast,
+  startJoubLoadingToast,
+  resolveJoubToast,
+} from "./joubToast";
+import {
   FaCheckCircle,
   FaExternalLinkAlt,
   FaBuilding,
@@ -24,7 +29,6 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("All");
   const [selectedCompany, setSelectedCompany] = useState("All");
-  const [actionNotice, setActionNotice] = useState(null);
 
   // Unpublish Modal
   const [unpublishingItem, setUnpublishingItem] = useState(null);
@@ -48,10 +52,10 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
     } catch (err) {
       console.error("Failed to fetch live opportunities:", err);
       setLiveListings([]);
-      setActionNotice({
-        type: "error",
-        text: err.response?.data?.message || "Failed to load live opportunities from server.",
-      });
+      showJoubToast(
+        "error",
+        err.response?.data?.message || "Failed to load live opportunities from server."
+      );
     } finally {
       setLoading(false);
     }
@@ -63,11 +67,15 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
 
   const handleUnpublishConfirm = async () => {
     if (!unpublishingItem) return;
+    const targetItem = unpublishingItem;
+    const toastId = startJoubLoadingToast(
+      `Unpublishing "${targetItem.opportunityName}"...`
+    );
 
     try {
       const token = getAccessToken();
       await axios.post(
-        `${API_URL}api/v1/joub/unpublish/${unpublishingItem._id}`,
+        `${API_URL}api/v1/joub/unpublish/${targetItem._id}`,
         {},
         {
           headers: {
@@ -76,17 +84,26 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
           },
         }
       );
-    } catch (err) {
-      console.warn("Backend unpublish API endpoint simulated during frontend phase:", err);
-    }
 
-    setLiveListings((prev) => prev.filter((item) => item._id !== unpublishingItem._id));
-    setActionNotice({
-      type: "info",
-      text: `"${unpublishingItem.opportunityName}" unpublished from engineerHUB and archived safely.`,
-    });
-    setUnpublishingItem(null);
-    setTimeout(() => setActionNotice(null), 5000);
+      setLiveListings((prev) => prev.filter((item) => item._id !== targetItem._id));
+      setUnpublishingItem(null);
+      resolveJoubToast(
+        toastId,
+        "info",
+        `"${targetItem.opportunityName}" unpublished and archived safely.`,
+        5000
+      );
+    } catch (err) {
+      const status = err.response?.status;
+      setUnpublishingItem(null);
+      resolveJoubToast(
+        toastId,
+        status && status < 500 ? "warning" : "error",
+        err.response?.data?.message ||
+          `Failed to unpublish "${targetItem.opportunityName}".`,
+        5000
+      );
+    }
   };
 
   const companyOptions = Array.from(
@@ -133,14 +150,6 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
           </span>
         </div>
       </div>
-
-      {/* Action Notice */}
-      {actionNotice && (
-        <div className="form-alert success">
-          <FaCheckCircle style={{ marginRight: "0.5rem" }} />
-          {actionNotice.text}
-        </div>
-      )}
 
       {/* Filter and Search Bar */}
       <div className="joub-filter-toolbar">
@@ -243,7 +252,10 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
                           </span>
                         )}
                       </div>
-                      <strong style={{ fontSize: "0.9rem", color: "#0f172a" }}>
+                      <strong
+                        className="joub-cell-truncate live-title-text"
+                        title={item.opportunityName}
+                      >
                         {item.opportunityName}
                       </strong>
                     </div>
@@ -262,7 +274,7 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
                         }}
                       />
                       <div>
-                        <strong>{item.organisationName}</strong>
+                        <strong title={item.organisationName}>{item.organisationName}</strong>
                         <Link
                           to={`/companies/${item.companyId || item.organisationName.toLowerCase()}`}
                           target="_blank"
@@ -276,29 +288,40 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
 
                   {/* Location & Mode */}
                   <td>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.82rem" }}>
-                      <span style={{ fontWeight: 600, color: "#1e293b" }}>
-                        {item.opportunityLocation === "WFH"
+                    {(() => {
+                      const locText =
+                        item.opportunityLocation === "WFH"
                           ? "Work From Home"
                           : item.city
                           ? `${item.opportunityLocation} (${item.city})`
-                          : item.opportunityLocation}
-                      </span>
-                      <span style={{ color: "#64748b" }}>{item.opportunityMode || "Full Time"}</span>
-                    </div>
+                          : item.opportunityLocation;
+                      return (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", fontSize: "0.82rem" }}>
+                          <span className="joub-cell-truncate live-location-text" title={locText}>
+                            {locText}
+                          </span>
+                          <span style={{ color: "#64748b", whiteSpace: "nowrap" }}>
+                            {item.opportunityMode || "Full Time"}
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </td>
 
                   {/* Compensation */}
                   <td>
-                    <span className="meta-salary" style={{ fontSize: "0.85rem" }}>
+                    <span
+                      className="meta-salary joub-cell-truncate live-salary-text"
+                      title={item.salaryDisclosure || "Not Disclosed"}
+                    >
                       {item.salaryDisclosure || "Not Disclosed"}
                     </span>
                   </td>
 
                   {/* Date Published */}
                   <td>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", color: "#64748b", fontSize: "0.82rem" }}>
-                      <FaCalendarAlt />
+                    <div className="live-date-cell">
+                      <FaCalendarAlt style={{ flexShrink: 0 }} />
                       <span>{formatDate(item.publishedAt)}</span>
                     </div>
                   </td>
@@ -354,7 +377,7 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
       {/* Unpublish Confirmation Modal */}
       {unpublishingItem && (
         <div className="joub-modal-overlay">
-          <div className="joub-modal" style={{ maxWidth: "480px" }}>
+          <div className="joub-modal joub-confirm-modal">
             <div className="joub-modal-header">
               <h3>Unpublish Opportunity?</h3>
               <button

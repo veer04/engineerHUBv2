@@ -3,6 +3,11 @@ import axios from "axios";
 import { API_URL } from "../../../services/APIUtils";
 import { getAccessToken } from "../../../features/User/UserDetails";
 import {
+  showJoubToast,
+  startJoubLoadingToast,
+  resolveJoubToast,
+} from "./joubToast";
+import {
   FaEye,
   FaEdit,
   FaCheck,
@@ -24,12 +29,17 @@ import {
   FaClock,
 } from "react-icons/fa";
 
+const PAGE_SIZE = 50;
+
 export default function PreviewOpportunitiesSection({ onNavigateTab }) {
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedType, setSelectedType] = useState("All"); // All | Job | Internship
-  const [actionMessage, setActionMessage] = useState(null);
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   // View More Modal State
   const [inspectingItem, setInspectingItem] = useState(null);
@@ -51,37 +61,70 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
   const [editDescription, setEditDescription] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Fetch preview opportunities from backend
-  const fetchPreviewQueue = async () => {
+  // Debounce search input and reset to page 1 on filter change
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Fetch paginated preview opportunities from backend
+  const fetchPreviewQueue = async (targetPage = page) => {
     setLoading(true);
     try {
       const token = getAccessToken();
+      const params = {
+        page: targetPage,
+        limit: PAGE_SIZE,
+      };
+      if (selectedType !== "All") {
+        params.type = selectedType;
+      }
+      if (debouncedSearch) {
+        params.search = debouncedSearch;
+      }
+
       const res = await axios.get(`${API_URL}api/v1/joub/preview`, {
+        params,
         headers: {
           accessToken: token,
           authorization: `Bearer ${token}`,
         },
       });
-      if (res.data?.success && Array.isArray(res.data.data)) {
-        setOpportunities(res.data.data);
+
+      const payload = res.data?.data;
+      if (res.data?.success && payload && Array.isArray(payload.items)) {
+        setOpportunities(payload.items);
+        setTotalCount(payload.total ?? payload.items.length);
+        setTotalPages(payload.totalPages ?? 1);
+      } else if (res.data?.success && Array.isArray(payload)) {
+        setOpportunities(payload);
+        setTotalCount(payload.length);
+        setTotalPages(1);
       } else {
         setOpportunities([]);
+        setTotalCount(0);
+        setTotalPages(1);
       }
     } catch (err) {
       console.error("Failed to fetch preview queue:", err);
       setOpportunities([]);
-      setActionMessage({
-        type: "error",
-        text: err.response?.data?.message || "Failed to load preview queue from server.",
-      });
+      setTotalCount(0);
+      setTotalPages(1);
+      showJoubToast(
+        "error",
+        err.response?.data?.message || "Failed to load preview queue from server."
+      );
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchPreviewQueue();
-  }, []);
+    fetchPreviewQueue(page);
+  }, [page, selectedType, debouncedSearch]);
 
   const handleOpenInspect = (item) => {
     setInspectingItem(item);
@@ -163,26 +206,25 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
         prev.map((item) => (item._id === editingItem._id ? updated : item))
       );
 
-      setActionMessage({
-        type: "success",
-        text: `Updated "${updated.opportunityName}" in preview queue.`,
-      });
-      setTimeout(() => setActionMessage(null), 4000);
+      showJoubToast(
+        "success",
+        `Updated "${updated.opportunityName}" in preview queue.`,
+        4000
+      );
       handleCloseEdit();
     } catch (err) {
       setSavingEdit(false);
-      setActionMessage({
-        type: "error",
-        text: err.response?.data?.message || "Failed to save preview opportunity edits.",
-      });
+      showJoubToast(
+        err.response?.status && err.response.status < 500 ? "warning" : "error",
+        err.response?.data?.message || "Failed to save preview opportunity edits."
+      );
     }
   };
 
   const handlePublish = async (item) => {
-    setActionMessage({
-      type: "info",
-      text: `Publishing "${item.opportunityName}" to engineerHUB live job board...`,
-    });
+    const toastId = startJoubLoadingToast(
+      `Publishing "${item.opportunityName}" to engineerHUB live job board...`
+    );
 
     try {
       const token = getAccessToken();
@@ -196,25 +238,45 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
           },
         }
       );
+
+      // Remove from preview queue upon approval and keep page count synced
+      const remainingOnPage = opportunities.filter((o) => o._id !== item._id);
+      setOpportunities(remainingOnPage);
+      setTotalCount((prev) => Math.max(0, prev - 1));
+      if (inspectingItem?._id === item._id) setInspectingItem(null);
+
+      if (remainingOnPage.length === 0) {
+        if (page > 1) {
+          setPage((p) => p - 1);
+        } else {
+          fetchPreviewQueue(1);
+        }
+      }
+
+      resolveJoubToast(
+        toastId,
+        "success",
+        `"${item.opportunityName}" has been APPROVED & PUBLISHED!`,
+        5000
+      );
     } catch (err) {
-      console.warn("Backend publish API will be mounted in Step 3.5, updating UI queue:", err);
+      const status = err.response?.status;
+      resolveJoubToast(
+        toastId,
+        status && status < 500 ? "warning" : "error",
+        err.response?.data?.message ||
+          `Failed to publish "${item.opportunityName}". Please try again.`,
+        5500
+      );
     }
-
-    // Remove from preview queue upon approval
-    setOpportunities((prev) => prev.filter((o) => o._id !== item._id));
-    if (inspectingItem?._id === item._id) setInspectingItem(null);
-
-    setActionMessage({
-      type: "success",
-      text: `"${item.opportunityName}" has been APPROVED & PUBLISHED! It is now live in the Live Opportunities tab and on the job board.`,
-    });
-    setTimeout(() => setActionMessage(null), 6000);
   };
 
   const handleArchive = async (item) => {
     if (!window.confirm(`Archive "${item.opportunityName}"? It will be removed from the review queue.`)) {
       return;
     }
+
+    const toastId = startJoubLoadingToast(`Archiving "${item.opportunityName}"...`);
 
     try {
       const token = getAccessToken();
@@ -228,32 +290,54 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
           },
         }
       );
+
+      const remainingOnPage = opportunities.filter((o) => o._id !== item._id);
+      setOpportunities(remainingOnPage);
+      setTotalCount((prev) => Math.max(0, prev - 1));
+      if (inspectingItem?._id === item._id) setInspectingItem(null);
+
+      if (remainingOnPage.length === 0) {
+        if (page > 1) {
+          setPage((p) => p - 1);
+        } else {
+          fetchPreviewQueue(1);
+        }
+      }
+
+      resolveJoubToast(toastId, "info", `"${item.opportunityName}" archived.`, 4000);
     } catch (err) {
-      console.warn("Backend archive API will be mounted in Step 3.5:", err);
+      const status = err.response?.status;
+      resolveJoubToast(
+        toastId,
+        status && status < 500 ? "warning" : "error",
+        err.response?.data?.message || `Failed to archive "${item.opportunityName}".`,
+        5000
+      );
     }
-
-    setOpportunities((prev) => prev.filter((o) => o._id !== item._id));
-    if (inspectingItem?._id === item._id) setInspectingItem(null);
-
-    setActionMessage({
-      type: "info",
-      text: `"${item.opportunityName}" archived.`,
-    });
-    setTimeout(() => setActionMessage(null), 4000);
   };
 
-  const filteredOpportunities = opportunities.filter((item) => {
-    const matchesSearch =
-      item.opportunityName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.organisationName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (Array.isArray(item.skillsRequired) &&
-        item.skillsRequired.some((sk) =>
-          sk.toLowerCase().includes(searchQuery.toLowerCase())
-        ));
-    const matchesType =
-      selectedType === "All" || item.opportunityType === selectedType;
-    return matchesSearch && matchesType;
-  });
+  const handlePageChange = (nextPage) => {
+    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const pages = [1];
+    const start = Math.max(2, page - 1);
+    const end = Math.min(totalPages - 1, page + 1);
+    if (start > 2) pages.push("...");
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < totalPages - 1) pages.push("...");
+    pages.push(totalPages);
+    return pages;
+  };
+
+  const startItem = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endItem = Math.min(totalCount, (page - 1) * PAGE_SIZE + opportunities.length);
 
   return (
     <div className="joub-preview-section">
@@ -264,23 +348,9 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
           <p>Review AI-refined scraped listings and approve for publishing.</p>
         </div>
         <div className="joub-queue-badge">
-          <strong>{opportunities.length}</strong> Pending
+          <strong>{totalCount}</strong> Pending
         </div>
       </div>
-
-      {/* Action Notification */}
-      {actionMessage && (
-        <div
-          className={`form-alert ${actionMessage.type === "error" ? "error" : "success"}`}
-        >
-          {actionMessage.type === "error" ? (
-            <FaExclamationTriangle style={{ marginRight: "0.5rem" }} />
-          ) : (
-            <FaCheckCircle style={{ marginRight: "0.5rem" }} />
-          )}
-          {actionMessage.text}
-        </div>
-      )}
 
       {/* Filter and Search Bar */}
       <div className="joub-filter-toolbar">
@@ -293,7 +363,13 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           {searchQuery && (
-            <button className="clear-btn" onClick={() => setSearchQuery("")}>
+            <button
+              className="clear-btn"
+              onClick={() => {
+                setSearchQuery("");
+                setPage(1);
+              }}
+            >
               <FaTimes />
             </button>
           )}
@@ -305,7 +381,10 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
             <button
               key={t}
               className={`type-switch-btn ${selectedType === t ? "active" : ""}`}
-              onClick={() => setSelectedType(t)}
+              onClick={() => {
+                setSelectedType(t);
+                setPage(1);
+              }}
             >
               {t === "Job" ? "Jobs" : t === "Internship" ? "Internships" : "All"}
             </button>
@@ -320,7 +399,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
             <FaSpinner className="spinner-icon" />
             <span>Loading preview listings...</span>
           </div>
-        ) : filteredOpportunities.length === 0 ? (
+        ) : opportunities.length === 0 ? (
           <div className="joub-empty-container">
             <FaCheckCircle className="empty-icon text-emerald" />
             <h3>All Caught Up!</h3>
@@ -339,7 +418,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
             )}
           </div>
         ) : (
-          filteredOpportunities.map((item) => (
+          opportunities.map((item) => (
             <div key={item._id} className="joub-preview-compact-card">
               <div className="preview-card-header">
                 <div className="preview-title-block">
@@ -450,6 +529,55 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
           ))
         )}
       </div>
+
+      {/* Pagination Bar */}
+      {!loading && totalCount > 0 && (
+        <div className="joub-pagination-bar">
+          <span className="joub-page-info">
+            Showing <strong>{startItem}</strong>–<strong>{endItem}</strong> of{" "}
+            <strong>{totalCount}</strong> opportunities (Page {page} of {totalPages})
+          </span>
+
+          {totalPages > 1 && (
+            <div className="joub-page-controls">
+              <button
+                type="button"
+                className="joub-page-btn"
+                disabled={page === 1}
+                onClick={() => handlePageChange(page - 1)}
+              >
+                Previous
+              </button>
+
+              {getPageNumbers().map((pNum, idx) =>
+                pNum === "..." ? (
+                  <span key={`ellipsis-${idx}`} className="joub-page-ellipsis">
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={pNum}
+                    type="button"
+                    className={`joub-page-btn ${page === pNum ? "active" : ""}`}
+                    onClick={() => handlePageChange(pNum)}
+                  >
+                    {pNum}
+                  </button>
+                )
+              )}
+
+              <button
+                type="button"
+                className="joub-page-btn"
+                disabled={page === totalPages}
+                onClick={() => handlePageChange(page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* "View More" Full Details Inspection Modal */}
       {inspectingItem && (

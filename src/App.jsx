@@ -275,10 +275,10 @@ function App() {
     return false;
   })();
 
-  // Top web navbar: hide for board/assessment routes + ALL booking pages
-  const shouldHideTopNavbar = isBoardRoute || isCandidateAssessmentRoute || isProctoringReportRoute || isAnyBookingRoute;
-  // Mobile sticky navbar: hide for board/assessment routes + ALL booking pages
-  const shouldHideMobileNavbar = isBoardRoute || isCandidateAssessmentRoute || isProctoringReportRoute || isAnyBookingRoute;
+  // Top web navbar: hide for board/assessment routes, admin panel, and booking pages
+  const shouldHideTopNavbar = isBoardRoute || isCandidateAssessmentRoute || isProctoringReportRoute || isAnyBookingRoute || isAdminRoute;
+  // Mobile sticky navbar: hide for board/assessment routes, admin panel, and booking pages
+  const shouldHideMobileNavbar = isBoardRoute || isCandidateAssessmentRoute || isProctoringReportRoute || isAnyBookingRoute || isAdminRoute;
   // Shared alias for body-class and ProfilePopUp gating (union of both)
   const shouldHideNavbar = shouldHideTopNavbar || shouldHideMobileNavbar;
 

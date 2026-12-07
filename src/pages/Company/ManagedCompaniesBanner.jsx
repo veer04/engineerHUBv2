@@ -32,6 +32,48 @@ export default function ManagedCompaniesBanner() {
     return null;
   }
 
+  const sortedCompanies = [...companies].sort(
+    (a, b) =>
+      (b.liveOpportunitiesCount || 0) - (a.liveOpportunitiesCount || 0) ||
+      (a.name || "").localeCompare(b.name || "")
+  );
+
+  const renderCompanyCard = (company, keyPrefix) => (
+    <div
+      key={`${keyPrefix}-${company._id}`}
+      className="company-logo-card"
+      onClick={() => navigate(`/companies/${company._id}`)}
+      role="button"
+      tabIndex={keyPrefix === "clone" ? -1 : 0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          navigate(`/companies/${company._id}`);
+        }
+      }}
+      title={`View ${company.name} profile & live opportunities`}
+    >
+      <div className="company-logo-box">
+        <img
+          src={company.image || "https://via.placeholder.com/56"}
+          alt={`${company.name} logo`}
+          className="company-logo-img"
+          onError={(e) => {
+            e.target.onerror = null;
+            e.target.src =
+              "https://via.placeholder.com/56?text=" +
+              encodeURIComponent((company.name || "CO").slice(0, 2));
+          }}
+        />
+      </div>
+      <span className="company-card-name">{company.name}</span>
+      {company.liveOpportunitiesCount > 0 && (
+        <span className="openings-pill">
+          {company.liveOpportunitiesCount} Openings
+        </span>
+      )}
+    </div>
+  );
+
   return (
     <section className="managed-companies-banner" aria-label="Selected Hiring Companies">
       <div className="managed-companies-container">
@@ -53,41 +95,18 @@ export default function ManagedCompaniesBanner() {
           </Link>
         </div>
 
-        {/* Logos Carousel / Grid */}
-        <div className="companies-logo-track">
-          {companies.map((company) => (
-            <div
-              key={company._id}
-              className="company-logo-card"
-              onClick={() => navigate(`/companies/${company._id}`)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  navigate(`/companies/${company._id}`);
-                }
-              }}
-              title={`View ${company.name} profile & live opportunities`}
-            >
-              <div className="company-logo-box">
-                <img
-                  src={company.image || "https://via.placeholder.com/56"}
-                  alt={`${company.name} logo`}
-                  className="company-logo-img"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = "https://via.placeholder.com/56?text=" + encodeURIComponent(company.name.slice(0, 2));
-                  }}
-                />
-              </div>
-              <span className="company-card-name">{company.name}</span>
-              {company.liveOpportunitiesCount > 0 && (
-                <span className="openings-pill">
-                  {company.liveOpportunitiesCount} Openings
-                </span>
-              )}
+        {/* 2-Row Infinite Looping Carousel (Web) / Horizontal Scroll (Mobile) */}
+        <div className="companies-carousel-viewport">
+          <div className="companies-marquee-track">
+            <div className="companies-marquee-grid">
+              {sortedCompanies.map((company) => renderCompanyCard(company, "primary"))}
             </div>
-          ))}
+            {sortedCompanies.length > 0 && (
+              <div className="companies-marquee-grid marquee-clone" aria-hidden="true">
+                {sortedCompanies.map((company) => renderCompanyCard(company, "clone"))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>
