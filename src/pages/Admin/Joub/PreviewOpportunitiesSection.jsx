@@ -665,9 +665,20 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
               {/* Complete Job Description */}
               <div className="inspect-section-block">
                 <h4>Complete Job Description</h4>
-                <div className="inspect-description-text">
-                  {inspectingItem.description}
-                </div>
+                {/<\/?(?:p|br|ul|ol|li|h[1-6]|strong|b|em)\b/i.test(
+                  inspectingItem.description || ""
+                ) ? (
+                  <div
+                    className="inspect-description-text is-html"
+                    dangerouslySetInnerHTML={{
+                      __html: inspectingItem.description,
+                    }}
+                  />
+                ) : (
+                  <div className="inspect-description-text">
+                    {inspectingItem.description}
+                  </div>
+                )}
               </div>
 
               {/* Application Redirect Link */}

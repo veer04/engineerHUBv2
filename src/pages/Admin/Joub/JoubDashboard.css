@@ -1408,8 +1408,38 @@
   font-size: 0.85rem;
   line-height: 1.5;
   color: #334155;
-  max-height: 200px;
+  max-height: 240px;
   overflow-y: auto;
+}
+
+.inspect-description-text.is-html {
+  white-space: normal;
+  line-height: 1.6;
+}
+
+.inspect-description-text.is-html h4 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0b1c30;
+}
+
+.inspect-description-text.is-html h4:first-child {
+  margin-top: 0;
+}
+
+.inspect-description-text.is-html p {
+  margin: 0 0 0.65rem;
+}
+
+.inspect-description-text.is-html ul,
+.inspect-description-text.is-html ol {
+  margin: 0.35rem 0 0.75rem 1.25rem;
+  padding-left: 0.5rem;
+}
+
+.inspect-description-text.is-html li {
+  margin-bottom: 0.3rem;
 }
 
 .inspect-apply-link {
