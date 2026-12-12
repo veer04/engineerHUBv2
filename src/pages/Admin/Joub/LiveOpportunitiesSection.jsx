@@ -15,6 +15,7 @@ import {
   FaSearch,
   FaTimes,
   FaBan,
+  FaEdit,
   FaEye,
   FaSpinner,
   FaMapMarkerAlt,
@@ -22,6 +23,7 @@ import {
   FaMoneyBillWave,
   FaCalendarAlt,
 } from "react-icons/fa";
+import OpportunityEditModal, { isListingFresher } from "./OpportunityEditModal";
 
 export default function LiveOpportunitiesSection({ onNavigateTab }) {
   const [liveListings, setLiveListings] = useState([]);
@@ -30,8 +32,9 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
   const [selectedType, setSelectedType] = useState("All");
   const [selectedCompany, setSelectedCompany] = useState("All");
 
-  // Unpublish Modal
+  // Modals
   const [unpublishingItem, setUnpublishingItem] = useState(null);
+  const [editingItem, setEditingItem] = useState(null);
 
   // Fetch live opportunities from backend
   const fetchLiveListings = async () => {
@@ -246,7 +249,7 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
                         <span className={`opportunity-type-pill ${item.opportunityType?.toLowerCase()}`}>
                           {item.opportunityType}
                         </span>
-                        {item.isForFreshers && (
+                        {isListingFresher(item) && (
                           <span className="skill-tag" style={{ color: "#059669", background: "#ecfdf5" }}>
                             Fresher
                           </span>
@@ -357,6 +360,16 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
                         <FaEye /> View
                       </a>
 
+                      {/* Edit Live Role */}
+                      <button
+                        type="button"
+                        className="compact-action-btn edit"
+                        title="Edit Opportunity"
+                        onClick={() => setEditingItem(item)}
+                      >
+                        <FaEdit /> Edit
+                      </button>
+
                       {/* Unpublish */}
                       <button
                         className="compact-action-btn archive"
@@ -417,6 +430,19 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
           </div>
         </div>
       )}
+
+      {/* Edit Live Opportunity Modal */}
+      <OpportunityEditModal
+        item={editingItem}
+        endpointPrefix="live"
+        modalTitle="Edit Live Opportunity"
+        onClose={() => setEditingItem(null)}
+        onSaved={(savedDoc) =>
+          setLiveListings((prev) =>
+            prev.map((it) => (it._id === savedDoc._id ? savedDoc : it))
+          )
+        }
+      />
     </div>
   );
 }

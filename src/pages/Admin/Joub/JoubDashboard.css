@@ -812,19 +812,19 @@
 }
 
 .live-title-text {
-  max-width: 240px;
+  max-width: 210px;
   font-size: 0.9rem;
   color: #0f172a;
 }
 
 .live-location-text {
-  max-width: 155px;
+  max-width: 140px;
   font-weight: 600;
   color: #1e293b;
 }
 
 .live-salary-text {
-  max-width: 165px;
+  max-width: 145px;
   font-size: 0.85rem;
 }
 
@@ -1092,6 +1092,101 @@
   border-radius: 6px;
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.joub-filter-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.joub-date-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #f1f5f9;
+  padding: 2px;
+  border-radius: 6px;
+}
+
+.date-picker-chip-wrap {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+}
+
+.date-picker-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.date-picker-chip .date-chip-icon {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.date-picker-native-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.date-picker-native-overlay::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.date-chip-clear-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  padding: 0.2rem 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.72rem;
+  border-radius: 4px;
+}
+
+.date-chip-clear-btn:hover {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+.scraped-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 0.14rem 0.52rem;
+  white-space: nowrap;
+}
+
+.scraped-date-pill svg {
+  font-size: 0.68rem;
+  color: #138382;
 }
 
 .joub-type-switch {
