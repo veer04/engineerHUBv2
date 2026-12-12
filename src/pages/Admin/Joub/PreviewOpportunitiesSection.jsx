@@ -7,6 +7,7 @@ import {
   startJoubLoadingToast,
   resolveJoubToast,
 } from "./joubToast";
+import OpportunityEditModal, { isListingFresher } from "./OpportunityEditModal";
 import {
   FaEye,
   FaEdit,
@@ -31,12 +32,76 @@ import {
 
 const PAGE_SIZE = 50;
 
+const formatScrapedRelative = (dateInput) => {
+  if (!dateInput) return "";
+  const parsed = new Date(dateInput);
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const itemStart = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  const diffDays = Math.round((todayStart - itemStart) / (24 * 60 * 60 * 1000));
+
+  if (diffDays <= 0) return "Today";
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays < 7) return `${diffDays} days ago`;
+
+  const weeks = Math.floor(diffDays / 7);
+  if (diffDays < 30) return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
+
+  const months = Math.floor(diffDays / 30);
+  if (diffDays < 365) return months === 1 ? "1 month ago" : `${months} months ago`;
+
+  const years = Math.floor(diffDays / 365);
+  return years === 1 ? "1 year ago" : `${years} years ago`;
+};
+
+const getTodayLocalIso = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const buildDateRangeParams = (dateFilter, customDate) => {
+  const now = new Date();
+  if (dateFilter === "today") {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    return { dateFrom: start.toISOString(), dateTo: end.toISOString() };
+  }
+  if (dateFilter === "yesterday") {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0, 0);
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59, 999);
+    return { dateFrom: start.toISOString(), dateTo: end.toISOString() };
+  }
+  if (dateFilter === "custom" && customDate && /^\d{4}-\d{2}-\d{2}$/.test(customDate)) {
+    const [yy, mm, dd] = customDate.split("-").map(Number);
+    const start = new Date(yy, mm - 1, dd, 0, 0, 0, 0);
+    const end = new Date(yy, mm - 1, dd, 23, 59, 59, 999);
+    return { dateFrom: start.toISOString(), dateTo: end.toISOString() };
+  }
+  return {};
+};
+
+const formatCustomChipLabel = (customDate) => {
+  if (!customDate || !/^\d{4}-\d{2}-\d{2}$/.test(customDate)) return "Pick Date";
+  const [yy, mm, dd] = customDate.split("-").map(Number);
+  return new Date(yy, mm - 1, dd).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+  });
+};
+
 export default function PreviewOpportunitiesSection({ onNavigateTab }) {
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedType, setSelectedType] = useState("All"); // All | Job | Internship
+  const [dateFilter, setDateFilter] = useState("all"); // all | today | yesterday | custom
+  const [customDate, setCustomDate] = useState("");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -46,20 +111,6 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
 
   // Edit Modal State
   const [editingItem, setEditingItem] = useState(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editCompany, setEditCompany] = useState("");
-  const [editType, setEditType] = useState("Job");
-  const [editLocation, setEditLocation] = useState("WFH");
-  const [editCity, setEditCity] = useState("");
-  const [editMode, setEditMode] = useState("Full Time");
-  const [editMinExp, setEditMinExp] = useState(0);
-  const [editMaxExp, setEditMaxExp] = useState(0);
-  const [editIsFresher, setEditIsFresher] = useState(false);
-  const [editSalaryText, setEditSalaryText] = useState("");
-  const [editSkills, setEditSkills] = useState("");
-  const [editApplyLink, setEditApplyLink] = useState("");
-  const [editDescription, setEditDescription] = useState("");
-  const [savingEdit, setSavingEdit] = useState(false);
 
   // Debounce search input and reset to page 1 on filter change
   useEffect(() => {
@@ -85,6 +136,9 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
       if (debouncedSearch) {
         params.search = debouncedSearch;
       }
+      const dateRange = buildDateRangeParams(dateFilter, customDate);
+      if (dateRange.dateFrom) params.dateFrom = dateRange.dateFrom;
+      if (dateRange.dateTo) params.dateTo = dateRange.dateTo;
 
       const res = await axios.get(`${API_URL}api/v1/joub/preview`, {
         params,
@@ -124,7 +178,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
 
   useEffect(() => {
     fetchPreviewQueue(page);
-  }, [page, selectedType, debouncedSearch]);
+  }, [page, selectedType, debouncedSearch, dateFilter, customDate]);
 
   const handleOpenInspect = (item) => {
     setInspectingItem(item);
@@ -136,89 +190,8 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
 
   const handleOpenEdit = (item) => {
     setEditingItem(item);
-    setEditTitle(item.opportunityName || "");
-    setEditCompany(item.organisationName || "");
-    setEditType(item.opportunityType || "Job");
-    setEditLocation(item.opportunityLocation || "WFH");
-    setEditCity(item.city || "");
-    setEditMode(item.opportunityMode || "Full Time");
-    setEditMinExp(item.minExperience ?? 0);
-    setEditMaxExp(item.maxExperience ?? 0);
-    setEditIsFresher(Boolean(item.isForFreshers));
-    setEditSalaryText(item.salaryDisclosure || "");
-    setEditSkills(
-      Array.isArray(item.skillsRequired)
-        ? item.skillsRequired.join(", ")
-        : item.skillsRequired || ""
-    );
-    setEditApplyLink(item.applyLink || "");
-    setEditDescription(item.description || "");
     // Close inspect if open
     setInspectingItem(null);
-  };
-
-  const handleCloseEdit = () => {
-    setEditingItem(null);
-    setSavingEdit(false);
-  };
-
-  const handleSaveEdit = async (e) => {
-    e.preventDefault();
-    if (!editingItem) return;
-
-    const skillsArray = editSkills
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const payload = {
-      opportunityName: editTitle.trim(),
-      organisationName: editCompany.trim(),
-      opportunityType: editType,
-      opportunityLocation: editLocation,
-      city: editCity.trim(),
-      opportunityMode: editMode,
-      minExperience: Number(editMinExp),
-      maxExperience: Number(editMaxExp),
-      isForFreshers: editIsFresher,
-      salaryDisclosure: editSalaryText.trim() || "Not Disclosed",
-      skillsRequired: skillsArray,
-      applyLink: editApplyLink.trim(),
-      description: editDescription.trim(),
-    };
-
-    setSavingEdit(true);
-    try {
-      const token = getAccessToken();
-      await axios.put(`${API_URL}api/v1/joub/preview/${editingItem._id}`, payload, {
-        headers: {
-          accessToken: token,
-          authorization: `Bearer ${token}`,
-        },
-      });
-
-      const updated = {
-        ...editingItem,
-        ...payload,
-      };
-
-      setOpportunities((prev) =>
-        prev.map((item) => (item._id === editingItem._id ? updated : item))
-      );
-
-      showJoubToast(
-        "success",
-        `Updated "${updated.opportunityName}" in preview queue.`,
-        4000
-      );
-      handleCloseEdit();
-    } catch (err) {
-      setSavingEdit(false);
-      showJoubToast(
-        err.response?.status && err.response.status < 500 ? "warning" : "error",
-        err.response?.data?.message || "Failed to save preview opportunity edits."
-      );
-    }
   };
 
   const handlePublish = async (item) => {
@@ -375,20 +348,85 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
           )}
         </div>
 
-        {/* Opportunity Type Pills */}
-        <div className="joub-type-switch">
-          {["All", "Job", "Internship"].map((t) => (
-            <button
-              key={t}
-              className={`type-switch-btn ${selectedType === t ? "active" : ""}`}
-              onClick={() => {
-                setSelectedType(t);
-                setPage(1);
-              }}
-            >
-              {t === "Job" ? "Jobs" : t === "Internship" ? "Internships" : "All"}
-            </button>
-          ))}
+        {/* Date Filter & Opportunity Type Pills (Right Side of Search Box) */}
+        <div className="joub-filter-controls-right">
+          <div className="joub-date-switch" role="group" aria-label="Filter by scraped date">
+            {[
+              { id: "all", label: "All Dates" },
+              { id: "today", label: "Today" },
+              { id: "yesterday", label: "Yesterday" },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`type-switch-btn ${dateFilter === opt.id ? "active" : ""}`}
+                onClick={() => {
+                  setDateFilter(opt.id);
+                  if (opt.id !== "custom") setCustomDate("");
+                  setPage(1);
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+
+            <div className={`date-picker-chip-wrap ${dateFilter === "custom" ? "active" : ""}`}>
+              <label
+                className={`type-switch-btn date-picker-chip ${dateFilter === "custom" ? "active" : ""}`}
+                title="Filter by specific scraped date"
+              >
+                <FaCalendarAlt className="date-chip-icon" />
+                <span>{dateFilter === "custom" ? formatCustomChipLabel(customDate) : "Select Date"}</span>
+                <input
+                  type="date"
+                  className="date-picker-native-overlay"
+                  max={getTodayLocalIso()}
+                  value={customDate}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val) {
+                      setCustomDate(val);
+                      setDateFilter("custom");
+                    } else {
+                      setCustomDate("");
+                      setDateFilter("all");
+                    }
+                    setPage(1);
+                  }}
+                />
+              </label>
+              {dateFilter === "custom" && customDate && (
+                <button
+                  type="button"
+                  className="date-chip-clear-btn"
+                  title="Clear selected date"
+                  onClick={() => {
+                    setCustomDate("");
+                    setDateFilter("all");
+                    setPage(1);
+                  }}
+                >
+                  <FaTimes />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="joub-type-switch">
+            {["All", "Job", "Internship"].map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`type-switch-btn ${selectedType === t ? "active" : ""}`}
+                onClick={() => {
+                  setSelectedType(t);
+                  setPage(1);
+                }}
+              >
+                {t === "Job" ? "Jobs" : t === "Internship" ? "Internships" : "All"}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -404,7 +442,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
             <FaCheckCircle className="empty-icon text-emerald" />
             <h3>All Caught Up!</h3>
             <p>
-              {searchQuery || selectedType !== "All"
+              {searchQuery || selectedType !== "All" || dateFilter !== "all"
                 ? "No scraped opportunities match your current filters."
                 : "No pending opportunities awaiting review. Run scraping in Employer Profiles to discover new listings."}
             </p>
@@ -436,7 +474,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
                       <span className={`opportunity-type-pill ${item.opportunityType?.toLowerCase()}`}>
                         {item.opportunityType}
                       </span>
-                      {item.isForFreshers && (
+                      {isListingFresher(item) && (
                         <span className="skill-tag" style={{ color: "#059669", background: "#ecfdf5" }}>
                           Fresher
                         </span>
@@ -444,6 +482,20 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
                       {item.aiRefined && (
                         <span className="ai-verified-pill" title={item.aiNotes || "Vertex AI refined"}>
                           <FaRobot /> AI Refined
+                        </span>
+                      )}
+                      {(item.scrapedAt || item.createdAt) && (
+                        <span
+                          className="scraped-date-pill"
+                          title={`Scraped on ${new Date(item.scrapedAt || item.createdAt).toLocaleString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}`}
+                        >
+                          <FaClock /> {formatScrapedRelative(item.scrapedAt || item.createdAt)}
                         </span>
                       )}
                     </div>
@@ -502,7 +554,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
                   </span>
                   <span className="meta-chip">
                     <FaGraduationCap className="chip-icon" />
-                    {item.isForFreshers
+                    {isListingFresher(item)
                       ? "Freshers"
                       : `${item.minExperience}-${item.maxExperience} yrs`}
                   </span>
@@ -636,7 +688,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
                 <div className="spec-card">
                   <span className="spec-label">Experience</span>
                   <span className="spec-val">
-                    {inspectingItem.isForFreshers
+                    {isListingFresher(inspectingItem)
                       ? "Freshers Eligible"
                       : `${inspectingItem.minExperience} - ${inspectingItem.maxExperience} Years`}
                   </span>
@@ -721,178 +773,20 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
       )}
 
       {/* Edit Opportunity Modal */}
-      {editingItem && (
-        <div className="joub-modal-overlay">
-          <div className="joub-modal inspect-modal">
-            <div className="joub-modal-header">
-              <h3>Edit Opportunity Data</h3>
-              <button className="modal-close-btn" onClick={handleCloseEdit}>
-                <FaTimes />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveEdit}>
-              <div className="joub-modal-body">
-                <div className="form-input-grid">
-                  <div className="form-input-group">
-                    <label>Opportunity Title *</label>
-                    <input
-                      type="text"
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-input-group">
-                    <label>Company Name *</label>
-                    <input
-                      type="text"
-                      value={editCompany}
-                      onChange={(e) => setEditCompany(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-input-group">
-                    <label>Opportunity Type *</label>
-                    <select
-                      value={editType}
-                      onChange={(e) => setEditType(e.target.value)}
-                    >
-                      <option value="Job">Job</option>
-                      <option value="Internship">Internship</option>
-                    </select>
-                  </div>
-
-                  <div className="form-input-group">
-                    <label>Work Location *</label>
-                    <select
-                      value={editLocation}
-                      onChange={(e) => setEditLocation(e.target.value)}
-                    >
-                      <option value="WFH">Work From Home (WFH)</option>
-                      <option value="Hybrid">Hybrid</option>
-                      <option value="On-Site">On-Site</option>
-                    </select>
-                  </div>
-
-                  <div className="form-input-group">
-                    <label>City (Optional)</label>
-                    <input
-                      type="text"
-                      value={editCity}
-                      onChange={(e) => setEditCity(e.target.value)}
-                      placeholder="e.g. Bangalore, Hyderabad"
-                    />
-                  </div>
-
-                  <div className="form-input-group">
-                    <label>Work Mode *</label>
-                    <select
-                      value={editMode}
-                      onChange={(e) => setEditMode(e.target.value)}
-                    >
-                      <option value="Full Time">Full Time</option>
-                      <option value="Part Time">Part Time</option>
-                    </select>
-                  </div>
-
-                  <div className="form-input-group">
-                    <label>Salary / Stipend Disclosure</label>
-                    <input
-                      type="text"
-                      value={editSalaryText}
-                      onChange={(e) => setEditSalaryText(e.target.value)}
-                      placeholder="e.g. 12-18 LPA or ₹ 40,000/month"
-                    />
-                  </div>
-
-                  <div className="form-input-group">
-                    <label>Experience (Years)</label>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder="Min"
-                        value={editMinExp}
-                        onChange={(e) => setEditMinExp(e.target.value)}
-                        style={{ width: "50%" }}
-                      />
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder="Max"
-                        value={editMaxExp}
-                        onChange={(e) => setEditMaxExp(e.target.value)}
-                        style={{ width: "50%" }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-input-group file-field">
-                    <label>Skills Required (comma-separated) *</label>
-                    <input
-                      type="text"
-                      value={editSkills}
-                      onChange={(e) => setEditSkills(e.target.value)}
-                      placeholder="React, Node.js, Python, AWS"
-                      required
-                    />
-                  </div>
-
-                  <div className="form-input-group file-field">
-                    <label>Direct Application URL (Apply Link) *</label>
-                    <input
-                      type="url"
-                      value={editApplyLink}
-                      onChange={(e) => setEditApplyLink(e.target.value)}
-                      placeholder="https://company.com/apply/..."
-                      required
-                    />
-                  </div>
-
-                  <div className="form-input-group file-field">
-                    <label>Complete Job Description *</label>
-                    <textarea
-                      rows="6"
-                      value={editDescription}
-                      onChange={(e) => setEditDescription(e.target.value)}
-                      required
-                      style={{
-                        padding: "0.75rem",
-                        borderRadius: "8px",
-                        border: "1px solid #cbd5e1",
-                        fontSize: "0.95rem",
-                        fontFamily: "inherit",
-                        resize: "vertical",
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="joub-modal-footer">
-                <button
-                  type="button"
-                  className="submit-action-btn btn-secondary"
-                  onClick={handleCloseEdit}
-                  disabled={savingEdit}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="submit-action-btn btn-primary"
-                  disabled={savingEdit}
-                >
-                  Save Corrections
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <OpportunityEditModal
+        item={editingItem}
+        endpointPrefix="preview"
+        modalTitle="Edit Opportunity Data"
+        onClose={() => setEditingItem(null)}
+        onSaved={(updated) => {
+          setOpportunities((prev) =>
+            prev.map((item) => (item._id === updated._id ? updated : item))
+          );
+          if (inspectingItem?._id === updated._id) {
+            setInspectingItem(updated);
+          }
+        }}
+      />
     </div>
   );
 }
