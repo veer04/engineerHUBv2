@@ -103,6 +103,13 @@
   min-width: 0;
 }
 
+.company-title-verified-row {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
 .company-title {
   font-size: 1.15rem;
   font-weight: 800;
@@ -112,6 +119,12 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.company-verified-tick {
+  color: #10b981;
+  font-size: 0.95rem;
+  flex-shrink: 0;
 }
 
 .company-industry-tag {

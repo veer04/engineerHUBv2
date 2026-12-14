@@ -9,6 +9,13 @@ import {
 } from "./joubToast";
 import OpportunityEditModal, { isListingFresher } from "./OpportunityEditModal";
 import {
+  formatScrapedRelativeIst,
+  getTodayIstIso,
+  buildIstDateRangeParams,
+  formatCustomChipLabelIst,
+  formatIstTimestamp,
+} from "./joubDateUtils";
+import {
   FaEye,
   FaEdit,
   FaCheck,
@@ -28,71 +35,11 @@ import {
   FaBuilding,
   FaGraduationCap,
   FaClock,
+  FaStar,
+  FaRegStar,
 } from "react-icons/fa";
 
 const PAGE_SIZE = 50;
-
-const formatScrapedRelative = (dateInput) => {
-  if (!dateInput) return "";
-  const parsed = new Date(dateInput);
-  if (Number.isNaN(parsed.getTime())) return "";
-
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const itemStart = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-  const diffDays = Math.round((todayStart - itemStart) / (24 * 60 * 60 * 1000));
-
-  if (diffDays <= 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-
-  const weeks = Math.floor(diffDays / 7);
-  if (diffDays < 30) return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
-
-  const months = Math.floor(diffDays / 30);
-  if (diffDays < 365) return months === 1 ? "1 month ago" : `${months} months ago`;
-
-  const years = Math.floor(diffDays / 365);
-  return years === 1 ? "1 year ago" : `${years} years ago`;
-};
-
-const getTodayLocalIso = () => {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-};
-
-const buildDateRangeParams = (dateFilter, customDate) => {
-  const now = new Date();
-  if (dateFilter === "today") {
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-    return { dateFrom: start.toISOString(), dateTo: end.toISOString() };
-  }
-  if (dateFilter === "yesterday") {
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0, 0);
-    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59, 999);
-    return { dateFrom: start.toISOString(), dateTo: end.toISOString() };
-  }
-  if (dateFilter === "custom" && customDate && /^\d{4}-\d{2}-\d{2}$/.test(customDate)) {
-    const [yy, mm, dd] = customDate.split("-").map(Number);
-    const start = new Date(yy, mm - 1, dd, 0, 0, 0, 0);
-    const end = new Date(yy, mm - 1, dd, 23, 59, 59, 999);
-    return { dateFrom: start.toISOString(), dateTo: end.toISOString() };
-  }
-  return {};
-};
-
-const formatCustomChipLabel = (customDate) => {
-  if (!customDate || !/^\d{4}-\d{2}-\d{2}$/.test(customDate)) return "Pick Date";
-  const [yy, mm, dd] = customDate.split("-").map(Number);
-  return new Date(yy, mm - 1, dd).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-  });
-};
 
 export default function PreviewOpportunitiesSection({ onNavigateTab }) {
   const [opportunities, setOpportunities] = useState([]);
@@ -104,6 +51,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
   const [customDate, setCustomDate] = useState("");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [publishedCount, setPublishedCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
   // View More Modal State
@@ -136,7 +84,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
       if (debouncedSearch) {
         params.search = debouncedSearch;
       }
-      const dateRange = buildDateRangeParams(dateFilter, customDate);
+      const dateRange = buildIstDateRangeParams(dateFilter, customDate);
       if (dateRange.dateFrom) params.dateFrom = dateRange.dateFrom;
       if (dateRange.dateTo) params.dateTo = dateRange.dateTo;
 
@@ -152,20 +100,24 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
       if (res.data?.success && payload && Array.isArray(payload.items)) {
         setOpportunities(payload.items);
         setTotalCount(payload.total ?? payload.items.length);
+        setPublishedCount(payload.publishedCount ?? 0);
         setTotalPages(payload.totalPages ?? 1);
       } else if (res.data?.success && Array.isArray(payload)) {
         setOpportunities(payload);
         setTotalCount(payload.length);
+        setPublishedCount(0);
         setTotalPages(1);
       } else {
         setOpportunities([]);
         setTotalCount(0);
+        setPublishedCount(0);
         setTotalPages(1);
       }
     } catch (err) {
       console.error("Failed to fetch preview queue:", err);
       setOpportunities([]);
       setTotalCount(0);
+      setPublishedCount(0);
       setTotalPages(1);
       showJoubToast(
         "error",
@@ -216,6 +168,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
       const remainingOnPage = opportunities.filter((o) => o._id !== item._id);
       setOpportunities(remainingOnPage);
       setTotalCount((prev) => Math.max(0, prev - 1));
+      setPublishedCount((prev) => prev + 1);
       if (inspectingItem?._id === item._id) setInspectingItem(null);
 
       if (remainingOnPage.length === 0) {
@@ -267,6 +220,7 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
       const remainingOnPage = opportunities.filter((o) => o._id !== item._id);
       setOpportunities(remainingOnPage);
       setTotalCount((prev) => Math.max(0, prev - 1));
+      setPublishedCount((prev) => prev + 1);
       if (inspectingItem?._id === item._id) setInspectingItem(null);
 
       if (remainingOnPage.length === 0) {
@@ -285,6 +239,42 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
         status && status < 500 ? "warning" : "error",
         err.response?.data?.message || `Failed to archive "${item.opportunityName}".`,
         5000
+      );
+    }
+  };
+
+  const handleToggleFavorite = async (item) => {
+    try {
+      const token = getAccessToken();
+      const res = await axios.post(
+        `${API_URL}api/v1/joub/favorite/${item._id}`,
+        {},
+        {
+          headers: {
+            accessToken: token,
+            authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const nextFav = res.data?.data?.isFavorite ?? !item.isFavorite;
+      setOpportunities((prev) =>
+        prev.map((o) => (o._id === item._id ? { ...o, isFavorite: nextFav } : o))
+      );
+      if (inspectingItem?._id === item._id) {
+        setInspectingItem((prev) => (prev ? { ...prev, isFavorite: nextFav } : prev));
+      }
+
+      showJoubToast(
+        nextFav ? "success" : "info",
+        nextFav
+          ? `"${item.opportunityName}" saved to Archive / Favorites.`
+          : `"${item.opportunityName}" removed from Favorites.`
+      );
+    } catch (err) {
+      showJoubToast(
+        "error",
+        err.response?.data?.message || "Failed to update favorite status."
       );
     }
   };
@@ -320,8 +310,26 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
           <h2>Preview Queue</h2>
           <p>Review AI-refined scraped listings and approve for publishing.</p>
         </div>
-        <div className="joub-queue-badge">
-          <strong>{totalCount}</strong> Pending
+        <div className="joub-queue-badges-row">
+          <div className="joub-queue-badge">
+            <strong>{totalCount}</strong> Pending
+          </div>
+          <div
+            className="joub-live-filter-badge"
+            title="Number of opportunities made live matching this filter"
+          >
+            <FaCheckCircle />
+            <span>
+              <strong>{publishedCount}</strong>{" "}
+              {dateFilter === "today"
+                ? "Live (Today)"
+                : dateFilter === "yesterday"
+                ? "Live (Yesterday)"
+                : dateFilter === "custom" && customDate
+                ? `Live (${formatCustomChipLabelIst(customDate)})`
+                : "Made Live"}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -376,11 +384,11 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
                 title="Filter by specific scraped date"
               >
                 <FaCalendarAlt className="date-chip-icon" />
-                <span>{dateFilter === "custom" ? formatCustomChipLabel(customDate) : "Select Date"}</span>
+                <span>{dateFilter === "custom" ? formatCustomChipLabelIst(customDate) : "Select Date"}</span>
                 <input
                   type="date"
                   className="date-picker-native-overlay"
-                  max={getTodayLocalIso()}
+                  max={getTodayIstIso()}
                   value={customDate}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -479,6 +487,11 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
                           Fresher
                         </span>
                       )}
+                      {item.jobId && (
+                        <span className="job-id-pill" title={`Job ID: ${item.jobId}`}>
+                          ID: {item.jobId}
+                        </span>
+                      )}
                       {item.aiRefined && (
                         <span className="ai-verified-pill" title={item.aiNotes || "Vertex AI refined"}>
                           <FaRobot /> AI Refined
@@ -487,15 +500,9 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
                       {(item.scrapedAt || item.createdAt) && (
                         <span
                           className="scraped-date-pill"
-                          title={`Scraped on ${new Date(item.scrapedAt || item.createdAt).toLocaleString("en-IN", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}`}
+                          title={`Scraped on ${formatIstTimestamp(item.scrapedAt || item.createdAt)}`}
                         >
-                          <FaClock /> {formatScrapedRelative(item.scrapedAt || item.createdAt)}
+                          <FaClock /> {formatScrapedRelativeIst(item.scrapedAt || item.createdAt)}
                         </span>
                       )}
                     </div>
@@ -506,6 +513,13 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
 
                 {/* Quick Action Buttons */}
                 <div className="preview-actions-block">
+                  <button
+                    className={`compact-action-btn fav ${item.isFavorite ? "active" : ""}`}
+                    onClick={() => handleToggleFavorite(item)}
+                    title={item.isFavorite ? "Remove from Favorites" : "Save to Favorites (Archive)"}
+                  >
+                    {item.isFavorite ? <FaStar /> : <FaRegStar />}
+                  </button>
                   <button
                     className="compact-action-btn view"
                     onClick={() => handleOpenInspect(item)}
@@ -647,6 +661,11 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
                     <span className={`opportunity-type-pill ${inspectingItem.opportunityType?.toLowerCase()}`}>
                       {inspectingItem.opportunityType}
                     </span>
+                    {inspectingItem.jobId && (
+                      <span className="job-id-pill" title={`Job ID: ${inspectingItem.jobId}`}>
+                        ID: {inspectingItem.jobId}
+                      </span>
+                    )}
                     <span className="source-domain-pill">
                       Source: {new URL(inspectingItem.applyLink || "https://example.com").hostname}
                     </span>
@@ -748,6 +767,13 @@ export default function PreviewOpportunitiesSection({ onNavigateTab }) {
             </div>
 
             <div className="joub-modal-footer">
+              <button
+                className="submit-action-btn btn-secondary"
+                onClick={() => handleToggleFavorite(inspectingItem)}
+              >
+                {inspectingItem.isFavorite ? <FaStar color="#d97706" /> : <FaRegStar />}{" "}
+                {inspectingItem.isFavorite ? "Favorited" : "Favorite"}
+              </button>
               <button
                 className="submit-action-btn btn-secondary"
                 onClick={() => handleOpenEdit(inspectingItem)}

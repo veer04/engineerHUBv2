@@ -13,6 +13,7 @@ import {
   FaMoneyBillWave,
   FaExternalLinkAlt,
   FaArrowLeft,
+  FaCheckCircle,
   FaChevronRight,
   FaShareAlt,
   FaSpinner,
@@ -154,6 +155,15 @@ export default function DedicatedCompanyProfilePage() {
 
           <div className="company-title-row">
             <h1>{company.name}</h1>
+            {company.isProfileVerified && (
+              <span
+                className="profile-verified-tick"
+                title="Reviewed & Verified by engineerHUB"
+                aria-label="Verified Company"
+              >
+                <FaCheckCircle />
+              </span>
+            )}
           </div>
 
           <div className="profile-info-block">
@@ -234,6 +244,11 @@ export default function DedicatedCompanyProfilePage() {
                         </span>
                         {item.isForFreshers && (
                           <span className="freshers-pill">Freshers Eligible</span>
+                        )}
+                        {item.jobId && (
+                          <span className="company-job-id-pill" title={`Job ID: ${item.jobId}`}>
+                            ID: {item.jobId}
+                          </span>
                         )}
                       </div>
                       <h3 className="listing-title">{item.opportunityName}</h3>

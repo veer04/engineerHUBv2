@@ -38,6 +38,7 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
   const [editLogoUrl, setEditLogoUrl] = useState("");
   const [editLogoFile, setEditLogoFile] = useState(null);
   const [editPreviewLogo, setEditPreviewLogo] = useState("");
+  const [editVerified, setEditVerified] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
 
   // Fetch profiles from backend
@@ -81,6 +82,7 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
     setEditLogoUrl(profile.image || "");
     setEditPreviewLogo(profile.image || "");
     setEditLogoFile(null);
+    setEditVerified(Boolean(profile.isProfileVerified));
   };
 
   const handleCloseEdit = () => {
@@ -100,6 +102,7 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
       careerPageUrl: editCareerUrl.trim(),
       linkedIn: editLinkedIn.trim(),
       image: editPreviewLogo,
+      isProfileVerified: Boolean(editVerified),
     };
 
     try {
@@ -109,13 +112,14 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
       formData.append("email", editEmail.trim());
       formData.append("careerPageUrl", editCareerUrl.trim());
       formData.append("linkedIn", editLinkedIn.trim());
+      formData.append("isProfileVerified", String(Boolean(editVerified)));
       if (editLogoFile) {
         formData.append("organisationLogo", editLogoFile);
       } else {
         formData.append("logoUrl", editLogoUrl.trim());
       }
 
-      await axios.put(
+      const res = await axios.put(
         `${API_URL}api/v1/joub/employers/${editingProfile._id}`,
         formData,
         {
@@ -126,12 +130,19 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
           },
         }
       );
+      const savedProfile = res.data?.data
+        ? {
+            ...updatedData,
+            ...res.data.data,
+            liveOpportunitiesCount: editingProfile.liveOpportunitiesCount,
+          }
+        : updatedData;
       setProfiles((prev) =>
-        prev.map((p) => (p._id === editingProfile._id ? updatedData : p))
+        prev.map((p) => (p._id === editingProfile._id ? savedProfile : p))
       );
       setSavingEdit(false);
       handleCloseEdit();
-      showJoubToast("success", `Successfully updated profile for ${updatedData.name}`, 4000);
+      showJoubToast("success", `Successfully updated profile for ${savedProfile.name}`, 4000);
     } catch (err) {
       setSavingEdit(false);
       const status = err.response?.status;
@@ -295,7 +306,16 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
                         }}
                       />
                       <div>
-                        <strong title={comp.name}>{comp.name}</strong>
+                        <div className="admin-company-name-row">
+                          <strong title={comp.name}>{comp.name}</strong>
+                          {comp.isProfileVerified && (
+                            <FaCheckCircle
+                              className="admin-verified-tick"
+                              title="Reviewed & Verified by Admin"
+                              aria-label="Verified Company"
+                            />
+                          )}
+                        </div>
                         <a
                           href={`/companies/${comp._id}`}
                           target="_blank"
@@ -488,6 +508,35 @@ export default function EmployerProfilesSection({ onNavigateTab }) {
                       </div>
                     </div>
                   )}
+
+                  {/* Admin Profile Review & Verification Tick Toggle */}
+                  <div className="form-input-group full-width">
+                    <button
+                      type="button"
+                      className={`admin-verify-toggle-card ${editVerified ? "verified" : ""}`}
+                      onClick={() => setEditVerified((prev) => !prev)}
+                      aria-pressed={editVerified}
+                    >
+                      <span className="verify-tick-circle">
+                        <FaCheckCircle />
+                      </span>
+                      <div className="verify-toggle-text">
+                        <strong>
+                          {editVerified
+                            ? "Verified Company Profile (Active)"
+                            : "Mark Company Profile as Verified"}
+                        </strong>
+                        <span>
+                          {editVerified
+                            ? "All details confirmed. Green verified tick will appear on career page company cards & profile."
+                            : "Click this green tick confirmation once you have reviewed and verified all company details."}
+                        </span>
+                      </div>
+                      <span className={`verify-status-chip ${editVerified ? "verified" : ""}`}>
+                        {editVerified ? "Verified" : "Pending Review"}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
 

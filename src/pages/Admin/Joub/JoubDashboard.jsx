@@ -18,11 +18,15 @@ import {
   FaEye,
   FaCheckCircle,
   FaLayerGroup,
+  FaDatabase,
+  FaArchive,
 } from "react-icons/fa";
 import CreateEmployerSection from "./CreateEmployerSection";
 import EmployerProfilesSection from "./EmployerProfilesSection";
 import PreviewOpportunitiesSection from "./PreviewOpportunitiesSection";
 import LiveOpportunitiesSection from "./LiveOpportunitiesSection";
+import WarehouseSection from "./WarehouseSection";
+import ArchivedSection from "./ArchivedSection";
 
 export default function JoubDashboard() {
   const navigate = useNavigate();
@@ -121,9 +125,18 @@ export default function JoubDashboard() {
       badge: "Step A",
     },
     {
+      id: "warehouse",
+      title: "Warehouse & Other Segment",
+      shortTitle: "Warehouse",
+      description: "Inspect raw queue & filtered non-tech jobs.",
+      icon: <FaDatabase />,
+      iconClass: "icon-blue",
+      badge: "Queue",
+    },
+    {
       id: "preview-opportunities",
-      title: "Preview Opportunities",
-      shortTitle: "Preview Opportunities",
+      title: "Preview",
+      shortTitle: "Preview",
       description: "Review AI-refined listings and approve.",
       icon: <FaEye />,
       iconClass: "icon-amber",
@@ -140,12 +153,21 @@ export default function JoubDashboard() {
     },
     {
       id: "live-opportunities",
-      title: "Live Opportunities",
-      shortTitle: "Live Opportunities",
+      title: "Live",
+      shortTitle: "Live",
       description: "Inspect live opportunities and links.",
       icon: <FaCheckCircle />,
       iconClass: "icon-purple",
       badge: "Step D",
+    },
+    {
+      id: "archived",
+      title: "Archive & Favorites",
+      shortTitle: "Archive",
+      description: "Archived & favorited listings ready to publish.",
+      icon: <FaArchive />,
+      iconClass: "icon-amber",
+      badge: "Saved",
     },
   ];
 
@@ -306,6 +328,10 @@ export default function JoubDashboard() {
             {activeTab === "live-opportunities" && (
               <LiveOpportunitiesSection onNavigateTab={handleTabChange} />
             )}
+
+            {activeTab === "warehouse" && <WarehouseSection />}
+
+            {activeTab === "archived" && <ArchivedSection />}
           </div>
         </div>
       </main>
