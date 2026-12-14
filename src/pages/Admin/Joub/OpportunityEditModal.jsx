@@ -4,6 +4,7 @@ import { FaTimes } from "react-icons/fa";
 import { API_URL } from "../../../services/APIUtils";
 import { getAccessToken } from "../../../features/User/UserDetails";
 import { showJoubToast } from "./joubToast";
+import { getIstDateInputValue, getTodayIstIso } from "./joubDateUtils";
 
 export const isListingFresher = (item) =>
   Boolean(item?.isForFreshers) && Number(item?.minExperience || 0) === 0;
@@ -30,6 +31,7 @@ export default function OpportunityEditModal({
   const [editSalaryText, setEditSalaryText] = useState("");
   const [editSkills, setEditSkills] = useState("");
   const [editApplyLink, setEditApplyLink] = useState("");
+  const [editExpiryDate, setEditExpiryDate] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -51,6 +53,7 @@ export default function OpportunityEditModal({
         : item.skillsRequired || ""
     );
     setEditApplyLink(item.applyLink || "");
+    setEditExpiryDate(getIstDateInputValue(item.applicationEndTime, 14));
     setEditDescription(item.description || "");
     setSaving(false);
   }, [item]);
@@ -64,8 +67,8 @@ export default function OpportunityEditModal({
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const numericMin = Math.max(0, Number(editMinExp) || 0);
-    const numericMax = Math.max(numericMin, Number(editMaxExp) || 0);
+    const numericMin = Math.min(15, Math.max(0, Number(editMinExp) || 0));
+    const numericMax = Math.min(15, Math.max(numericMin, Number(editMaxExp) || 0));
     const effectiveFresher = numericMin === 0 ? Boolean(editIsFresher) : false;
 
     const payload = {
@@ -81,6 +84,7 @@ export default function OpportunityEditModal({
       salaryDisclosure: editSalaryText.trim() || "Not Disclosed",
       skillsRequired: skillsArray,
       applyLink: editApplyLink.trim(),
+      applicationEndTime: editExpiryDate || getIstDateInputValue(null, 14),
       description: editDescription.trim(),
     };
 
@@ -212,28 +216,40 @@ export default function OpportunityEditModal({
                   <input
                     type="number"
                     min="0"
+                    max="15"
                     placeholder="Min"
                     value={editMinExp}
                     onChange={(e) => {
-                      const nextMin = e.target.value;
-                      setEditMinExp(nextMin);
-                      const minNum = Number(nextMin || 0);
+                      const raw = e.target.value;
+                      if (raw === "") {
+                        setEditMinExp("");
+                        setEditIsFresher(Number(editMaxExp || 0) <= 1);
+                        return;
+                      }
+                      const clamped = Math.min(15, Math.max(0, Number(raw) || 0));
+                      setEditMinExp(String(clamped));
                       const maxNum = Number(editMaxExp || 0);
-                      setEditIsFresher(minNum === 0 && maxNum <= 1);
+                      setEditIsFresher(clamped === 0 && maxNum <= 1);
                     }}
                     style={{ width: "50%" }}
                   />
                   <input
                     type="number"
                     min="0"
+                    max="15"
                     placeholder="Max"
                     value={editMaxExp}
                     onChange={(e) => {
-                      const nextMax = e.target.value;
-                      setEditMaxExp(nextMax);
+                      const raw = e.target.value;
+                      if (raw === "") {
+                        setEditMaxExp("");
+                        setEditIsFresher(Number(editMinExp || 0) === 0);
+                        return;
+                      }
+                      const clamped = Math.min(15, Math.max(0, Number(raw) || 0));
+                      setEditMaxExp(String(clamped));
                       const minNum = Number(editMinExp || 0);
-                      const maxNum = Number(nextMax || 0);
-                      setEditIsFresher(minNum === 0 && maxNum <= 1);
+                      setEditIsFresher(minNum === 0 && clamped <= 1);
                     }}
                     style={{ width: "50%" }}
                   />
@@ -259,6 +275,27 @@ export default function OpportunityEditModal({
                   />
                   Freshers Eligible
                 </label>
+              </div>
+
+              <div className="form-input-group file-field">
+                <label>Expiry / Application End Date (Default: 2 Weeks) *</label>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <input
+                    type="date"
+                    value={editExpiryDate}
+                    min={
+                      editExpiryDate && editExpiryDate < getTodayIstIso()
+                        ? editExpiryDate
+                        : getTodayIstIso()
+                    }
+                    onChange={(e) => setEditExpiryDate(e.target.value)}
+                    required
+                    style={{ maxWidth: "240px" }}
+                  />
+                  <span style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                    Defaults to 2 weeks from today (IST) and reflects on the career page job card.
+                  </span>
+                </div>
               </div>
 
               <div className="form-input-group file-field">

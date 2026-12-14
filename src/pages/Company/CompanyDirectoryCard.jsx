@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaBriefcase, FaChevronRight, FaMapMarkerAlt } from "react-icons/fa";
+import { FaBriefcase, FaCheckCircle, FaChevronRight, FaMapMarkerAlt } from "react-icons/fa";
 import "./CompanyDirectoryCard.css";
 
 export const getOpportunitiesCount = (comp) =>
@@ -61,7 +61,16 @@ export function CompanyDirectoryCard({ company, isClone = false }) {
 
       {/* Company Identity & Metadata */}
       <div className="card-body-info">
-        <h3 className="company-title">{company.name}</h3>
+        <div className="company-title-verified-row">
+          <h3 className="company-title">{company.name}</h3>
+          {company.isProfileVerified && (
+            <FaCheckCircle
+              className="company-verified-tick"
+              title="Reviewed & Verified by engineerHUB"
+              aria-label="Verified Company"
+            />
+          )}
+        </div>
         {company.industry && (
           <span className="company-industry-tag">{company.industry}</span>
         )}

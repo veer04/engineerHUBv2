@@ -143,6 +143,11 @@ export default function JobCardsNew({ details }) {
               <BsEyeFill className="eye-icon" />
               <span className="views-count">{details?.views || 0}</span>
             </span>
+            {details?.jobId && (
+              <span className="card-job-id-pill" title={`Job ID: ${details.jobId}`}>
+                ID: {details.jobId}
+              </span>
+            )}
           </div>
           <span className="end-date">
             Ends : {new Date(details?.applicationEndTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}

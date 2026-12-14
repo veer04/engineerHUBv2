@@ -117,6 +117,7 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
     const matchesSearch =
       item.opportunityName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.organisationName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.jobId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (Array.isArray(item.skillsRequired) &&
         item.skillsRequired.some((sk) =>
           sk.toLowerCase().includes(searchQuery.toLowerCase())
@@ -132,6 +133,7 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
     if (!dateStr) return "Recently";
     const d = new Date(dateStr);
     return d.toLocaleDateString("en-IN", {
+      timeZone: "Asia/Kolkata",
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -254,6 +256,11 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
                             Fresher
                           </span>
                         )}
+                        {item.jobId && (
+                          <span className="job-id-pill" title={`Job ID: ${item.jobId}`}>
+                            ID: {item.jobId}
+                          </span>
+                        )}
                       </div>
                       <strong
                         className="joub-cell-truncate live-title-text"
@@ -321,11 +328,18 @@ export default function LiveOpportunitiesSection({ onNavigateTab }) {
                     </span>
                   </td>
 
-                  {/* Date Published */}
+                  {/* Date Published & Expiry */}
                   <td>
-                    <div className="live-date-cell">
-                      <FaCalendarAlt style={{ flexShrink: 0 }} />
-                      <span>{formatDate(item.publishedAt)}</span>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
+                      <div className="live-date-cell">
+                        <FaCalendarAlt style={{ flexShrink: 0 }} />
+                        <span>{formatDate(item.publishedAt)}</span>
+                      </div>
+                      {item.applicationEndTime && (
+                        <span style={{ fontSize: "0.72rem", color: "#64748b" }}>
+                          Expires: {formatDate(item.applicationEndTime)}
+                        </span>
+                      )}
                     </div>
                   </td>
 
