@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaBriefcase, FaCheckCircle, FaChevronRight, FaMapMarkerAlt } from "react-icons/fa";
 import "./CompanyDirectoryCard.css";
@@ -43,6 +43,7 @@ export function CompanyDirectoryCard({ company, isClone = false }) {
               src={company.image}
               alt={`${company.name} logo`}
               className="company-logo-image"
+              loading="lazy"
               onError={() => setLogoFailed(true)}
             />
           )}
@@ -105,15 +106,89 @@ export function CompanyDirectoryCard({ company, isClone = false }) {
   );
 }
 
+const MOBILE_QUERY = "(max-width: 768px)";
+const MOBILE_BATCH_SIZE = 6;
+
 /**
- * Smooth infinite-loop horizontal carousel displaying all companies on desktop and mobile.
+ * Horizontal infinite carousel on desktop web view, and vertical lazy-loaded
+ * scroll feed on mobile viewports (<= 768px).
  */
 export function CompanyDirectoryFeed({ companies = [] }) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia(MOBILE_QUERY).matches
+      : false
+  );
+  const [visibleCount, setVisibleCount] = useState(MOBILE_BATCH_SIZE);
+  const sentinelRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return undefined;
+    }
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const handleChange = (e) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    if (mq.addEventListener) {
+      mq.addEventListener("change", handleChange);
+      return () => mq.removeEventListener("change", handleChange);
+    }
+    mq.addListener(handleChange);
+    return () => mq.removeListener(handleChange);
+  }, []);
+
+  // Reset mobile batch when company list changes (e.g., navigating to another company)
+  useEffect(() => {
+    setVisibleCount(MOBILE_BATCH_SIZE);
+  }, [companies]);
+
+  // Lazy-load next batch of companies on vertical scroll in mobile view
+  useEffect(() => {
+    if (!isMobile || visibleCount >= companies.length) return undefined;
+    const node = sentinelRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((prev) => Math.min(companies.length, prev + MOBILE_BATCH_SIZE));
+        }
+      },
+      { root: null, rootMargin: "220px 0px", threshold: 0.01 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isMobile, visibleCount, companies.length]);
+
   if (!Array.isArray(companies) || companies.length === 0) {
     return null;
   }
 
-  // Ensure enough cards in the base track when only a few companies exist so the loop stays seamless
+  if (isMobile) {
+    const visibleCompanies = companies.slice(0, visibleCount);
+    const hasMore = visibleCount < companies.length;
+
+    return (
+      <div className="directory-mobile-feed">
+        {visibleCompanies.map((comp, idx) => (
+          <CompanyDirectoryCard
+            key={`mobile-${comp._id}-${idx}`}
+            company={comp}
+          />
+        ))}
+        {hasMore && (
+          <div ref={sentinelRef} className="directory-lazy-sentinel">
+            Loading more companies... ({visibleCompanies.length} of {companies.length})
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Desktop web view: keep horizontal infinite-loop carousel unchanged
   const baseCompanies =
     companies.length >= 6
       ? companies
