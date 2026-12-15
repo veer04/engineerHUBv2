@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_URL } from "../../services/APIUtils";
-import { FaChevronRight, FaCheckCircle } from "react-icons/fa";
+import { FaChevronRight } from "react-icons/fa";
 import "./ManagedCompaniesBanner.css";
 
 export default function ManagedCompaniesBanner() {
@@ -52,15 +52,6 @@ export default function ManagedCompaniesBanner() {
       }}
       title={`View ${company.name} profile & live opportunities`}
     >
-      {company.isProfileVerified && (
-        <span
-          className="banner-verified-tick"
-          title="Reviewed & Verified by engineerHUB"
-          aria-label="Verified Company"
-        >
-          <FaCheckCircle />
-        </span>
-      )}
       <div className="company-logo-box">
         <img
           src={company.image || "https://via.placeholder.com/56"}

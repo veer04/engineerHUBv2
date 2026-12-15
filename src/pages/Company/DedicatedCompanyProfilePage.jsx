@@ -108,6 +108,15 @@ export default function DedicatedCompanyProfilePage() {
   const opportunitiesList = company.opportunities || [];
   const otherCompanies = relatedCompanies.filter((c) => c._id !== company._id);
 
+  const formatCompanySalary = (raw = "") => {
+    const text = String(raw || "").trim();
+    if (!text) return "";
+    if (/disclosed on application/i.test(text)) {
+      return /internship|stipend/i.test(text) ? "Competitive Stipend" : "Competitive";
+    }
+    return text;
+  };
+
   return (
     <div className="company-profile-page">
       <Helmet>
@@ -234,23 +243,28 @@ export default function DedicatedCompanyProfilePage() {
                 </Link>
               </div>
             ) : (
-              opportunitiesList.map((item) => (
-                <div key={item._id} className="opportunity-listing-card">
+              opportunitiesList.map((item) => {
+                const displaySalary = formatCompanySalary(item.salaryDisclosure);
+                return (
+                <div
+                  key={item._id}
+                  className={`opportunity-listing-card ${
+                    item.isForFreshers ? "has-extra-corner-tab" : ""
+                  }`}
+                >
+                  <div className="listing-corner-tabs">
+                    {item.isForFreshers && (
+                      <span className="listing-corner-tab freshers">Freshers Eligible</span>
+                    )}
+                    <span
+                      className={`listing-corner-tab ${item.opportunityType?.toLowerCase() || "job"}`}
+                    >
+                      {item.opportunityType || "Job"}
+                    </span>
+                  </div>
+
                   <div className="listing-header">
                     <div>
-                      <div className="badge-row">
-                        <span className={`opportunity-type-pill ${item.opportunityType?.toLowerCase()}`}>
-                          {item.opportunityType}
-                        </span>
-                        {item.isForFreshers && (
-                          <span className="freshers-pill">Freshers Eligible</span>
-                        )}
-                        {item.jobId && (
-                          <span className="company-job-id-pill" title={`Job ID: ${item.jobId}`}>
-                            ID: {item.jobId}
-                          </span>
-                        )}
-                      </div>
                       <h3 className="listing-title">{item.opportunityName}</h3>
                     </div>
                   </div>
@@ -269,10 +283,15 @@ export default function DedicatedCompanyProfilePage() {
                       <FaBriefcase className="chip-icon" />
                       {item.opportunityMode || "Full Time"}
                     </span>
-                    {item.salaryDisclosure && (
+                    {displaySalary && (
                       <span className="meta-chip salary">
                         <FaMoneyBillWave className="chip-icon" />
-                        {item.salaryDisclosure}
+                        {displaySalary}
+                      </span>
+                    )}
+                    {item.jobId && (
+                      <span className="meta-chip" title={`Job ID: ${item.jobId}`}>
+                        ID: {item.jobId}
                       </span>
                     )}
                   </div>
@@ -318,7 +337,8 @@ export default function DedicatedCompanyProfilePage() {
                     </a>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

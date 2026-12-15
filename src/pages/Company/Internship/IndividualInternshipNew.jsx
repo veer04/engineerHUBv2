@@ -312,6 +312,11 @@ export default function IndividualInternshipNew() {
                 </div>
               </div>
               <div className="views-section">
+                {hiring?.detailFound?.jobId && (
+                  <span className="views-capsule" title={`Job ID: ${hiring.detailFound.jobId}`}>
+                    <span className="views-count">ID: {hiring.detailFound.jobId}</span>
+                  </span>
+                )}
                 <span className="views-capsule">
                   <BsEyeFill className="eye-icon" />
                   <span className="views-count">{hiring?.detailFound?.views || 0}</span>

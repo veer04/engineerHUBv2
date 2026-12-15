@@ -280,6 +280,11 @@ export default function IndividualJobNew() {
                 </div>
               </div>
               <div className="views-section">
+                {hiring?.detailFound?.jobId && (
+                  <span className="views-capsule" title={`Job ID: ${hiring.detailFound.jobId}`}>
+                    <span className="views-count">ID: {hiring.detailFound.jobId}</span>
+                  </span>
+                )}
                 <span className="views-capsule">
                   <BsEyeFill className="eye-icon" />
                   <span className="views-count">{hiring?.detailFound?.views || 0}</span>
@@ -409,7 +414,11 @@ export default function IndividualJobNew() {
                           hiring?.detailFound?.amount !== "N/A"
                         ? hiring?.detailFound?.amount
                         : !!hiring?.detailFound?.salaryDisclosure
-                        ? hiring?.detailFound?.salaryDisclosure
+                        ? /disclosed on application/i.test(
+                            hiring.detailFound.salaryDisclosure
+                          )
+                          ? "Competitive"
+                          : hiring.detailFound.salaryDisclosure
                         : "N/A"}
                     </span>
                     {moneyIcon}
