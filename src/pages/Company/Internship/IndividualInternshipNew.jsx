@@ -1,7 +1,7 @@
 import "./IndividualInternshipNew.css";
 import { useParams } from "react-router-dom";
 import React, { useState, useEffect } from "react";
-import { FaExternalLinkAlt } from "react-icons/fa";
+import { FaExternalLinkAlt, FaMoneyBillWave } from "react-icons/fa";
 import { BsEyeFill } from "react-icons/bs";
 import { API_URL } from "../../../services/APIUtils";
 import axios from "axios";
@@ -131,6 +131,34 @@ export default function IndividualInternshipNew() {
     currency: "INR",
     minimumFractionDigits: 0,
   });
+
+  const getDisplayStipend = () => {
+    const d = hiring?.detailFound;
+    if (!d) return "N/A";
+    if (d.featuredArray?.includes("CampusAmbassador")) return "Bonus";
+    if (d.isJoubScraped) {
+      if (d.isPaid === "Unpaid") return "Unpaid";
+      const disc = String(d.salaryDisclosure || "").trim();
+      if (
+        !disc ||
+        /disclosed on application/i.test(disc) ||
+        /^(?:competitive(?:\s*stipend)?|not\s*disclosed)$/i.test(disc)
+      ) {
+        return "Market Standard";
+      }
+      return disc;
+    }
+    if (d.isPaid !== "Paid") return "Unpaid";
+    if (d.showSalary) {
+      if (d.amount && d.amount !== "N/A") return d.amount;
+      if (d.salaryType === "Fixed") return `${formatter.format(d.salaryAmount)}`;
+      if (d.salaryType === "Range") return `${formatter.format(d.minRange)} - ${formatter.format(d.maxRange)}`;
+      return "N/A";
+    }
+    if (d.amount && d.amount !== "N/A") return d.amount;
+    if (d.salaryDisclosure) return d.salaryDisclosure;
+    return "N/A";
+  };
 
   const startDate = new Date(hiring?.detailFound?.applicationStartTime);
   let getStartDate = startDate
@@ -280,53 +308,70 @@ export default function IndividualInternshipNew() {
       {Object.keys(hiring).length !== 0 ? (
         <>
           <div className="hiring-box">
+            <span className="hiring-views-corner-tab" title="Total Views">
+              <BsEyeFill className="eye-icon" />
+              <span>{hiring?.detailFound?.views || 0}</span>
+            </span>
             <div className="hiring-header">
               <div className="details">
-                {showLogo && (
-                  <img
-                    className="hiring-logo"
-                    src={logoUrl}
-                    alt={`${hiring?.detailFound?.opportunityName} logo`}
-                    loading="lazy"
-                    onError={() => {
-                      setShowLogo(false);
-                    }}
-                  />
-                )}
-                <div className="info">
-                  <h1 className="heading-sm">
-                    {hiring?.detailFound?.opportunityName}{" "}
-                  </h1>
-                  <h2 className="body-md-regular">
+                {showLogo &&
+                  (hiring?.detailFound?.websiteUrl ? (
                     <a
-                      href={hiring?.detailFound?.websiteUrl}
+                      href={hiring.detailFound.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      className="hiring-logo-link"
+                      title={`Visit ${hiring?.detailFound?.organisationName || "company"} career page`}
                     >
-                      {hiring?.detailFound?.organisationName} <FiExternalLink />
+                      <img
+                        className="hiring-logo"
+                        src={logoUrl}
+                        alt={`${hiring?.detailFound?.opportunityName} logo`}
+                        loading="lazy"
+                        onError={() => {
+                          setShowLogo(false);
+                        }}
+                      />
                     </a>
-                  </h2>
-                  <h3 className="body-md-regular">
-                    {hiring?.detailFound?.opportunityLocation}
-                  </h3>
+                  ) : (
+                    <img
+                      className="hiring-logo"
+                      src={logoUrl}
+                      alt={`${hiring?.detailFound?.opportunityName} logo`}
+                      loading="lazy"
+                      onError={() => {
+                        setShowLogo(false);
+                      }}
+                    />
+                  ))}
+                <h1 className="heading-sm hiring-title-full">
+                  {hiring?.detailFound?.opportunityName}{" "}
+                </h1>
+                <div className="header-meta-chips">
+                  {hiring?.detailFound?.jobId && (
+                    <span
+                      className="header-meta-chip id-chip"
+                      title={`Job ID: ${hiring.detailFound.jobId}`}
+                    >
+                      ID: {hiring.detailFound.jobId}
+                    </span>
+                  )}
+                  {getDisplayStipend() !== "N/A" && (
+                    <span
+                      className="header-meta-chip salary-chip"
+                      title={`Stipend: ${getDisplayStipend()}`}
+                    >
+                      <FaMoneyBillWave className="chip-icon" />
+                      <span>{getDisplayStipend()}</span>
+                    </span>
+                  )}
                 </div>
-              </div>
-              <div className="views-section">
-                {hiring?.detailFound?.jobId && (
-                  <span className="views-capsule" title={`Job ID: ${hiring.detailFound.jobId}`}>
-                    <span className="views-count">ID: {hiring.detailFound.jobId}</span>
-                  </span>
-                )}
-                <span className="views-capsule">
-                  <BsEyeFill className="eye-icon" />
-                  <span className="views-count">{hiring?.detailFound?.views || 0}</span>
-                </span>
               </div>
             </div>
             <div className="hiring-tags">
               {hiring?.detailFound?.skillsRequired?.map((skill, index) => (
                 <span key={index} className="hiring-tag label-sm">
-                  #{skill}
+                  {skill}
                 </span>
               ))}
             </div>
@@ -425,33 +470,7 @@ export default function IndividualInternshipNew() {
                 <h6>Stipend</h6>
                 <div className="lower-container">
                   <span className="text-crop-2">
-                    {hiring?.detailFound?.featuredArray?.includes(
-                      "CampusAmbassador"
-                    )
-                      ? "Bonus"
-                      : hiring?.detailFound?.isPaid === "Paid"
-                      ? hiring?.detailFound?.showSalary
-                        ? !!hiring?.detailFound?.amount &&
-                          hiring?.detailFound?.amount !== "N/A"
-                          ? hiring?.detailFound?.amount
-                          : hiring?.detailFound?.salaryType === "Fixed"
-                          ? `${formatter.format(
-                              hiring?.detailFound?.salaryAmount
-                            )}`
-                          : hiring?.detailFound.salaryType === "Range"
-                          ? `${formatter.format(
-                              hiring?.detailFound?.minRange
-                            )} - ${formatter.format(
-                              hiring?.detailFound?.maxRange
-                            )}`
-                          : "N/A"
-                        : !!hiring?.detailFound?.amount &&
-                          hiring?.detailFound?.amount !== "N/A"
-                        ? hiring?.detailFound?.amount
-                        : !!hiring?.detailFound?.salaryDisclosure
-                        ? hiring?.detailFound?.salaryDisclosure
-                        : "N/A"
-                      : "Unpaid"}
+                    {getDisplayStipend()}
                   </span>
                   {moneyIcon}
                 </div>

@@ -4,6 +4,7 @@ import { MdLocationOn } from "react-icons/md";
 import { BsBriefcase } from "react-icons/bs";
 import { BiRupee } from "react-icons/bi";
 import { BsEyeFill } from "react-icons/bs";
+import { FaMoneyBillWave } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
 
 export default function JobCardsNew({ details }) {
@@ -40,14 +41,22 @@ export default function JobCardsNew({ details }) {
 
   const formatSalaryLabel = (raw = "") => {
     const text = String(raw || "").trim();
-    if (!text) return "Not Disclosed";
-    if (/disclosed on application/i.test(text)) {
-      return /internship|stipend/i.test(text) ? "Competitive Stipend" : "Competitive";
+    if (!text) return "Market Standard";
+    if (
+      /disclosed on application/i.test(text) ||
+      /^(?:competitive(?:\s*stipend)?|not\s*disclosed)$/i.test(text)
+    ) {
+      return "Market Standard";
     }
     return text;
   };
 
   const getFormattedSalary = () => {
+    // Scraped Joub listings display exact admin-approved compensation disclosure cleanly
+    if (details?.isJoubScraped) {
+      return formatSalaryLabel(details?.salaryDisclosure);
+    }
+
     // If salary should not be shown, return the disclosure message
     if (!details?.showSalary) {
       return formatSalaryLabel(details?.salaryDisclosure);
@@ -134,7 +143,11 @@ export default function JobCardsNew({ details }) {
               <span>{getFormattedLocation()}</span>
             </div>
             <div className="detail-item">
-              <BiRupee className="icon" />
+              {details?.isJoubScraped ? (
+                <FaMoneyBillWave className="icon" />
+              ) : (
+                <BiRupee className="icon" />
+              )}
               <span>{getFormattedSalary()}</span>
             </div>
             <div className="detail-item">

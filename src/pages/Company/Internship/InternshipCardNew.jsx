@@ -4,6 +4,7 @@ import { MdLocationOn } from "react-icons/md";
 import { BsBriefcase } from "react-icons/bs";
 import { BiRupee } from "react-icons/bi";
 import { BsEyeFill } from "react-icons/bs";
+import { FaMoneyBillWave } from "react-icons/fa";
 import { Link } from "react-router-dom";
 
 const InternshipCardNew = ({ details }) => {
@@ -29,6 +30,18 @@ const InternshipCardNew = ({ details }) => {
     return <span className="status-tag hiring-now">Hiring Now</span>;
   };
 
+  const formatStipendLabel = (raw = "") => {
+    const text = String(raw || "").trim();
+    if (!text) return "Market Standard";
+    if (
+      /disclosed on application/i.test(text) ||
+      /^(?:competitive(?:\s*stipend)?|not\s*disclosed)$/i.test(text)
+    ) {
+      return "Market Standard";
+    }
+    return text;
+  };
+
   const getFormattedStipend = () => {
     // If it's a Campus Ambassador position with bonus
     if (details?.featuredArray?.includes("CampusAmbassador")) {
@@ -36,13 +49,18 @@ const InternshipCardNew = ({ details }) => {
     }
 
     // If it's an unpaid internship
-    if (!details?.isPaid) {
+    if (!details?.isPaid || details?.isPaid === "Unpaid") {
       return "Unpaid";
+    }
+
+    // Scraped Joub listings match Admin Live compensation disclosure directly
+    if (details?.isJoubScraped) {
+      return formatStipendLabel(details?.salaryDisclosure);
     }
 
     // If salary should not be shown, return the disclosure message
     if (!details?.showSalary) {
-      return details?.salaryDisclosure || "Not Disclosed";
+      return formatStipendLabel(details?.salaryDisclosure);
     }
 
     // Handle Market Standard amount
@@ -68,7 +86,7 @@ const InternshipCardNew = ({ details }) => {
     }
 
     // Default fallback
-    return details?.salaryDisclosure || "Not Disclosed";
+    return formatStipendLabel(details?.salaryDisclosure);
   };
 
   const getFormattedDuration = () => {
@@ -126,7 +144,11 @@ const InternshipCardNew = ({ details }) => {
               <span>{getFormattedLocation()}</span>
             </div>
             <div className="detail-item">
-              <BiRupee className="icon" />
+              {details?.isJoubScraped ? (
+                <FaMoneyBillWave className="icon" />
+              ) : (
+                <BiRupee className="icon" />
+              )}
               <span>{getFormattedStipend()}</span>
             </div>
             <div className="detail-item">
