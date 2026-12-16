@@ -111,8 +111,11 @@ export default function DedicatedCompanyProfilePage() {
   const formatCompanySalary = (raw = "") => {
     const text = String(raw || "").trim();
     if (!text) return "";
-    if (/disclosed on application/i.test(text)) {
-      return /internship|stipend/i.test(text) ? "Competitive Stipend" : "Competitive";
+    if (
+      /disclosed on application/i.test(text) ||
+      /^(?:competitive(?:\s*stipend)?|not\s*disclosed)$/i.test(text)
+    ) {
+      return "Market Standard";
     }
     return text;
   };
@@ -317,7 +320,7 @@ export default function DedicatedCompanyProfilePage() {
                       {Array.isArray(item.skillsRequired) &&
                         item.skillsRequired.map((s, idx) => (
                           <span key={idx} className="skill-tag">
-                            #{s}
+                            {s}
                           </span>
                         ))}
                     </div>
