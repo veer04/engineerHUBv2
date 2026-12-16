@@ -70,12 +70,25 @@
 }
 
 @media (max-width: 768px) {
+  .jobs-segment {
+    margin: 0.75rem auto;
+    padding: 1rem 0.75rem;
+    border-radius: 18px;
+  }
+
+  .jobs-segment-header {
+    margin-bottom: 1rem;
+    padding: 0 0.15rem;
+  }
+
+  .jobs-cards-container {
+    gap: 1.15rem;
+  }
+
   .jobs-cards-grid {
     grid-template-columns: 1fr;
-  }
-  
-  .jobs-segment {
-    padding: 1.5rem;
+    gap: 0.75rem;
+    padding: 0;
   }
 }
 

@@ -222,17 +222,32 @@
 @media screen and (max-width: 640px) {
   .second-grid-div-jobs-for-you-filter {
     grid-template-columns: 1fr;
+    gap: 0.75rem;
+    padding: 0;
   }
-  
+
   .main-jobs-for-you-filter {
-    padding: 1.5rem;
+    padding: 1rem 0.75rem;
+    border-radius: 18px;
+    margin-bottom: 1rem;
+  }
+
+  .main-jobs-for-you-filter h4 {
+    font-size: 18px;
+    margin: 0 0 1rem;
+    padding: 0 0.15rem;
   }
 }
 
 /* Responsive Styles (mobile view only for search bar & Jobs/Internships cards) */
 @media screen and (max-width: 768px) {
   .company-new {
-    padding: 20px 16px 60px;
+    padding: 12px 10px 48px;
+  }
+
+  .company-new .testimonials {
+    width: 100%;
+    margin: 0.75rem 0;
   }
 
   .search-section {
@@ -308,7 +323,7 @@
 
 @media screen and (max-width: 480px) {
   .company-new {
-    padding: 16px 12px 48px;
+    padding: 10px 10px 40px;
   }
 
   .search-section .quick-links {
@@ -436,8 +451,9 @@
 
 @media screen and (max-width: 640px) {
   .career-seo-content {
-    padding: 1.75rem;
-    border-radius: 24px;
+    margin-top: 1rem;
+    padding: 1.15rem 0.85rem;
+    border-radius: 18px;
   }
 
   .career-seo-content h1 {

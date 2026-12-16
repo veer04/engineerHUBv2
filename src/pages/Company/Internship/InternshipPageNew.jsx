@@ -233,9 +233,9 @@ export default function InternshipPageNew() {
         {!(hiringId && width < 1150) && (
           <section className={`internships-section ${hiringId ? "with-details" : ""}`}>
             {/* Page count indicator */}
-            {internshipsQuery.isSuccess && internships.length > 0 && pageNo && pageCount && (
+            {internshipsQuery.isSuccess && internships.length > 0 && pageCount > 0 && (
               <span className="page-indicator">
-                Page {pageNo} of {pageCount}
+                Page {pageNo || 1} of {pageCount}
               </span>
             )}
 

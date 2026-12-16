@@ -93,23 +93,33 @@
 
 @media (max-width: 768px) {
   .services-segment {
-    margin: 1rem auto;
-    padding: 1.25rem;
-    border-radius: 20px;
+    margin: 0.75rem auto;
+    padding: 1rem 0.75rem;
+    border-radius: 18px;
+  }
+
+  .services-segment-header {
+    margin-bottom: 1rem;
+    padding: 0 0.15rem;
   }
 
   .services-segment-header h2 {
     font-size: 20px;
   }
 
+  .services-grid {
+    margin-bottom: 1.15rem;
+  }
+
   .services-grid__row {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 0.85rem;
+    padding: 0;
   }
 
   .services-grid__row--digital {
-    margin-top: 1.25rem;
-    padding-top: 1.25rem;
+    margin-top: 1.15rem;
+    padding-top: 1.15rem;
   }
 
   .view-more-link {
@@ -120,9 +130,9 @@
 
 @media (max-width: 480px) {
   .services-segment {
-    padding: 1rem;
+    padding: 1rem 0.75rem;
     margin: 0.75rem auto;
-    border-radius: 16px;
+    border-radius: 18px;
   }
 
   .services-segment-header {
@@ -138,8 +148,8 @@
   }
 
   .services-grid__row {
-    gap: 14px;
-    padding: 0 0.25rem;
+    gap: 0.85rem;
+    padding: 0;
   }
 
   .view-more-link {
