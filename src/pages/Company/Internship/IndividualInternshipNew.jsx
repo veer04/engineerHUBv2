@@ -1,7 +1,7 @@
 import "./IndividualInternshipNew.css";
 import { useParams } from "react-router-dom";
 import React, { useState, useEffect } from "react";
-import { FaExternalLinkAlt, FaMoneyBillWave } from "react-icons/fa";
+import { FaExternalLinkAlt, FaFileSignature, FaMoneyBillWave } from "react-icons/fa";
 import { BsEyeFill } from "react-icons/bs";
 import { API_URL } from "../../../services/APIUtils";
 import axios from "axios";
@@ -15,7 +15,6 @@ import Page404 from "../../Maintenance/Page404";
 import { redirectToAuth } from "../../../features/redirectToAuth";
 import {
   calendarEndDateIcon,
-  calendarStartDateIcon,
   cgpaIcon,
   experienceIcon,
   locationIcon,
@@ -379,7 +378,7 @@ export default function IndividualInternshipNew() {
 
           <div className="main-referral-container">
             <div className="left-cont">
-              <div className="">
+              <div className="referral-heading-wrap">
                 <h5 className="small-txt">
                   Struggling with getting shortlisted? We got you covered
                 </h5>
@@ -387,28 +386,31 @@ export default function IndividualInternshipNew() {
                   Need a referral in <span>{hiringName}?</span>
                 </h3>
               </div>
-              <Link to={"/referrals"}>
-                <button className="referral-button">Get a referral</button>
+              <Link to={"/referrals"} className="referral-link">
+                <button className="referral-button">
+                  <FaFileSignature className="referral-icon" aria-hidden="true" />
+                  <span>Get a referral</span>
+                </button>
               </Link>
             </div>
 
             <div className="features">
               <div className="feature">
-                <h5>#Feature 1</h5>
+                <h5 className="feature-step">1</h5>
                 <p>
                   Get Referred from <span>{numberOfAlmas}</span> Almas through
                   engineerHUB's network
                 </p>
               </div>
               <div className="feature">
-                <h5>#Feature 2</h5>
+                <h5 className="feature-step">2</h5>
                 <p>
                   No more "Shortlisting"! Get directly to the OAs or Interview
                   round.
                 </p>
               </div>
               <div className="feature">
-                <h5>#Feature 3</h5>
+                <h5 className="feature-step">3</h5>
                 <p>100% Referral or Get your Money Back Guarantee</p>
               </div>
             </div>
@@ -424,27 +426,7 @@ export default function IndividualInternshipNew() {
             <AdsenseComp adSlot="6898770594" />
           </div>*/}
 
-          <div className="hiring-box pt-4">
-            <div className="info-tiles-container">
-              <div className="info-tiles">
-                <h6>Application Start Date</h6>
-                <div className="lower-container">
-                  <span className="text-crop-2">{applicationStartDate}</span>
-                  {calendarStartDateIcon}
-                </div>
-              </div>
-              <div className="info-tiles">
-                <h6>Application End Date</h6>
-                <div className="lower-container">
-                  <span className="text-crop-2">{applicationEndDate}</span>
-                  {calendarEndDateIcon}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="hiring-box">
-            <h4 className="body-sm-semibold">Internship Description</h4>
+          <div className="hiring-box hiring-description-box">
             <div
               dangerouslySetInnerHTML={{
                 __html: hiring?.detailFound?.description,
@@ -463,8 +445,8 @@ export default function IndividualInternshipNew() {
             <AdsenseComp adSlot="6898770594" />
           </div>*/}
 
-          <div className="hiring-box">
-            <h4 className="body-sm-semibold">More Information</h4>
+          <div className="hiring-box more-info-box">
+            <h4 className="more-info-heading">More Information</h4>
             <div className="info-tiles-container">
               <div className="info-tiles">
                 <h6>Stipend</h6>
@@ -531,6 +513,13 @@ export default function IndividualInternshipNew() {
                       : hiring?.detailFound?.opportunityMode}
                   </span>
                   {workTypeIcon}
+                </div>
+              </div>
+              <div className="info-tiles">
+                <h6>Application End Date</h6>
+                <div className="lower-container">
+                  <span className="text-crop-2">{applicationEndDate}</span>
+                  {calendarEndDateIcon}
                 </div>
               </div>
               {hiring?.detailFound?.openings && (
