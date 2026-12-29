@@ -4,7 +4,7 @@ import { FaStar } from "react-icons/fa";
 import { IoArrowForward } from "react-icons/io5";
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
-import { API_URL } from "../../services/APIUtils";
+import { API_URL, Bucket_URL } from "../../services/APIUtils";
 
 const LANDING_HEADLINE_TYPEWRITER_TEXT =
   "One stop career solution for engineers !";
@@ -238,7 +238,14 @@ export default function MainLandingSection() {
                 className={`item feature-item vibrate-${((index + 1) % 4) + 1}`}
               >
                 <div className="image">
-                  <img src={item.image} alt="" />
+                  <img
+                    src={item.image || `${Bucket_URL}ui/banners/Student.png`}
+                    alt={item.name || "Featured member"}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = `${Bucket_URL}ui/banners/Student.png`;
+                    }}
+                  />
                 </div>
                 <div className="details">
                   <span className="text-crop-1 overflow-hidden">

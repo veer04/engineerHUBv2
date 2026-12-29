@@ -1,134 +1,65 @@
 import React from "react";
 import "./certificationsresume.css";
-import { Link } from "react-router-dom";
 
 const CertificationsResume = ({ DashboardAdminData }) => {
-  const hasCertificates =
-    DashboardAdminData &&
-    DashboardAdminData.licenceDetails &&
-    DashboardAdminData.licenceDetails.length > 0;
+  const certificates = Array.isArray(DashboardAdminData?.licenceDetails)
+    ? DashboardAdminData.licenceDetails
+    : [];
+
+  const formatMonthYear = (dateString) => {
+    if (!dateString) return "";
+    const d = new Date(dateString);
+    if (Number.isNaN(d.getTime()) || d.getFullYear() <= 1970) return "";
+    return d.toLocaleString("default", { month: "short", year: "numeric" });
+  };
+
   return (
-    <div className="certifications-resume-main-div">
-      <h3
-        style={{
-          fontSize: 18,
-          fontWeight: 600,
-          lineHeight: "24px",
-          color: "#002B36",
-          marginBottom: 0,
-        }}
-      >
-        Certifications
-      </h3>
+    <section className="resume-section certifications-resume-main-div">
+      <h3 className="resume-section-heading">Certifications</h3>
 
-      {!hasCertificates ? (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            padding: "20px",
-            margin: 0,
-          }}
-        >
-          <p style={{ margin: 0 }}>No Certifications Added.</p>
-        </div>
+      {certificates.length === 0 ? (
+        <p className="resume-empty-filler">
+          No certifications listed yet.
+        </p>
       ) : (
-        <>
-          {DashboardAdminData &&
-            DashboardAdminData.licenceDetails.map((certi, index) => (
-              <>
-                <div style={{ marginTop: 10 }} key={certi._id || index}>
-                  <h4
-                    style={{
-                      fontSize: 16,
-                      fontWeight: 600,
-                      lineHeight: "24px",
-                      color: "#002B36",
-                      marginBottom: 0,
-                    }}
-                  >
-                    {certi.certificationName}
-                  </h4>
-
-                  <h3
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 400,
-                      lineHeight: "20px",
-                      color: "#547178",
-                      marginBottom: 0,
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: "vertical",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {certi.certificationName || "IxDF"}
-                  </h3>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                      marginTop: 3,
-                    }}
-                  >
-                    <h4
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 400,
-                        lineHeight: "20px",
-                        color: "#002B36",
-                        marginBottom: 0,
-                      }}
-                    >
-                      {new Date(certi.issuedDate).toLocaleString("default", {
-                        month: "long",
-                        year: "numeric",
-                      })}
-                    </h4>
-                    <div
-                      style={{
-                        width: "1.4px",
-                        height: "16px",
-                        background: "#547178",
-                      }}
-                    ></div>
-                    <Link
-                      to={certi.certificateUrl || ""}
-                      target="_blank"
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 400,
-                        lineHeight: "20px",
-                        color: "#2100EC",
-                        marginBottom: 0,
-                      }}
-                    >
-                      Link to certificate
-                    </Link>
-                  </div>
-                </div>
-
-                {index !== DashboardAdminData.licenceDetails.length - 1 && (
-                  <div
-                    style={{
-                      height: "2px",
-                      background: "#D1D1D1",
-                      borderRadius: "26px",
-                      margin: "12px 0px",
-                      alignSelf: "stretch",
-                    }}
-                  ></div>
+        <div className="resume-timeline-list">
+          {certificates.map((certi, index) => {
+            const issued = formatMonthYear(certi.issuedDate);
+            const hasUrl =
+              typeof certi.certificateUrl === "string" &&
+              /^https?:\/\//i.test(certi.certificateUrl.trim());
+            return (
+              <div className="resume-entry" key={certi._id || index}>
+                <h4 className="resume-entry-title">
+                  {certi.certificationName || "Certification"}
+                </h4>
+                {certi.issuingOrganization && (
+                  <p className="resume-entry-subtitle">
+                    {certi.issuingOrganization}
+                  </p>
                 )}
-              </>
-            ))}
-        </>
+                {(issued || hasUrl) && (
+                  <div className="resume-entry-meta">
+                    {issued && <span>Issued {issued}</span>}
+                    {issued && hasUrl && <span className="resume-meta-dot">•</span>}
+                    {hasUrl && (
+                      <a
+                        href={certi.certificateUrl.trim()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="resume-entry-link"
+                      >
+                        Credential ↗
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
-    </div>
+    </section>
   );
 };
 

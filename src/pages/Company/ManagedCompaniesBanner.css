@@ -147,7 +147,7 @@
   align-items: stretch;
   width: max-content;
   gap: 1rem;
-  animation: companiesMarqueeLoop 70s linear infinite;
+  animation: companiesMarqueeLoop var(--companies-marquee-duration, 450s) linear infinite;
   will-change: transform;
 }
 
@@ -326,7 +326,7 @@
 
   .companies-marquee-track {
     gap: 0.5rem;
-    animation: companiesMarqueeLoopMobile 65s linear infinite;
+    animation: companiesMarqueeLoopMobile var(--companies-marquee-duration, 380s) linear infinite;
   }
 
   .companies-marquee-grid {

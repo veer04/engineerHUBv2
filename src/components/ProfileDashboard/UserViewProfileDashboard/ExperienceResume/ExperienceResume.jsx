@@ -2,190 +2,55 @@ import React from "react";
 import "./experienceresume.css";
 
 const ExperienceResume = ({ DashboardAdminData }) => {
-  const hasExperienceDetails =
-    DashboardAdminData &&
-    DashboardAdminData.experienceDetails &&
-    DashboardAdminData.experienceDetails.length > 0;
+  const experiences = Array.isArray(DashboardAdminData?.experienceDetails)
+    ? DashboardAdminData.experienceDetails
+    : [];
 
   const formatYear = (dateString) => {
-    if (!dateString) return "N/A";
-
-    const year = new Date(dateString).getFullYear();
-    return year === 1970 ? "N/A" : year;
+    if (!dateString) return "Present";
+    const d = new Date(dateString);
+    if (Number.isNaN(d.getTime())) return "N/A";
+    const year = d.getFullYear();
+    return year <= 1970 ? "N/A" : String(year);
   };
 
   return (
-    <div className="experience-resume-main-div">
-      <h3
-        style={{
-          fontSize: 18,
-          fontWeight: 600,
-          lineHeight: "24px",
-          color: "#002B36",
-          marginBottom: 0,
-        }}
-      >
-        Experience
-      </h3>
+    <section className="resume-section experience-resume-main-div">
+      <h3 className="resume-section-heading">Experience</h3>
 
-      {!hasExperienceDetails ? (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            padding: "20px",
-            margin: 0,
-          }}
-        >
-          <p style={{ margin: 0 }}>No Work Experience Added.</p>
-        </div>
+      {experiences.length === 0 ? (
+        <p className="resume-empty-filler">No experience added yet.</p>
       ) : (
-        <>
-          {DashboardAdminData &&
-            DashboardAdminData.experienceDetails.map((experience, index) => (
-              <>
-                <div className="experience">
-                  <h3
-                    style={{
-                      fontSize: 16,
-                      fontWeight: 600,
-                      lineHeight: "24px",
-                      color: "#002B36",
-                      marginBottom: 0,
-                    }}
-                  >
-                    {experience.designation}
-                  </h3>
-                  <h3
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 400,
-                      lineHeight: "20px",
-                      color: "#002B36",
-                      marginBottom: 0,
-                    }}
-                  >
+        <div className="resume-timeline-list">
+          {experiences.map((experience, index) => {
+            const start = formatYear(experience.startYear);
+            const end = experience.endYear ? formatYear(experience.endYear) : "Present";
+            return (
+              <div className="resume-entry" key={experience._id || index}>
+                <h4 className="resume-entry-title">
+                  {experience.designation || "Role"}
+                </h4>
+                {experience.organisationName && (
+                  <p className="resume-entry-subtitle resume-entry-subtitle--accent">
                     {experience.organisationName}
-                  </h3>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                      marginTop: 3,
-                    }}
-                  >
-                    <h4
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 400,
-                        lineHeight: "20px",
-                        color: "#547178",
-                        marginBottom: 0,
-                      }}
-                    >
-                      {experience.empType}
-                    </h4>
-                    <div
-                      style={{
-                        width: "1.4px",
-                        height: "16px",
-                        background: "#547178",
-                      }}
-                    ></div>
-                    <h4
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 400,
-                        lineHeight: "20px",
-                        color: "#547178",
-                        marginBottom: 0,
-                      }}
-                    >
-                      {formatYear(experience.startYear)} -{" "}
-                      {formatYear(experience.endYear)}
-                    </h4>
-                  </div>
-                </div>
-
-                {/* Border */}
-                {index !== DashboardAdminData.experienceDetails.length - 1 && (
-                  <div
-                    style={{
-                      height: "2px",
-                      background: "#D1D1D1",
-                      borderRadius: "26px",
-                      marginTop: 12,
-                    }}
-                  ></div>
+                  </p>
                 )}
-              </>
-            ))}
-        </>
-      )}
-
-      {/* <div className="experience">
-        <h3
-          style={{
-            fontSize: 16,
-            fontWeight: 600,
-            lineHeight: "24px",
-            color: "#002B36",
-            marginBottom: 0,
-          }}
-        >
-          Graphic Designer
-        </h3>
-        <h3
-          style={{
-            fontSize: 14,
-            fontWeight: 400,
-            lineHeight: "20px",
-            color: "#002B36",
-            marginBottom: 0,
-          }}
-        >
-          MonkStudios
-        </h3>
-
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "center",
-            marginTop: 3,
-          }}
-        >
-          <h4
-            style={{
-              fontSize: 14,
-              fontWeight: 400,
-              lineHeight: "20px",
-              color: "#547178",
-              marginBottom: 0,
-            }}
-          >
-            Internship
-          </h4>
-          <div
-            style={{ width: "1.4px", height: "16px", background: "#547178" }}
-          ></div>
-          <h4
-            style={{
-              fontSize: 14,
-              fontWeight: 400,
-              lineHeight: "20px",
-              color: "#547178",
-              marginBottom: 0,
-            }}
-          >
-            Jun 18 - July 18
-          </h4>
+                <div className="resume-entry-meta">
+                  {experience.empType && <span>{experience.empType}</span>}
+                  {experience.empType && <span className="resume-meta-dot">•</span>}
+                  <span>
+                    {start} – {end}
+                  </span>
+                </div>
+                {experience.description && (
+                  <p className="resume-entry-desc">{experience.description}</p>
+                )}
+              </div>
+            );
+          })}
         </div>
-      </div> */}
-    </div>
+      )}
+    </section>
   );
 };
 

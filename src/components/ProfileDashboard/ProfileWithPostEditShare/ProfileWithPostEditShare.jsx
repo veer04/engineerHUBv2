@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./profilewithposteditshare.css";
-import { FaRegThumbsUp, FaThumbsUp, FaUserCircle } from "react-icons/fa";
+import { FaRegThumbsUp, FaThumbsUp, FaUserCircle, FaStar } from "react-icons/fa";
 import Cookies from "js-cookie";
 import jwt_decode from "jwt-decode";
 import { FaGraduationCap } from "react-icons/fa6";
@@ -18,7 +18,9 @@ import { getUserId, getUserFullName } from "../../../features/User/UserDetails";
 import { getInitials, isCustomProfileImage } from "../../../features/User/avatarUtils";
 import moment from "moment";
 import { useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { toggleResume } from "../../../store/slices/resumeToggleSlice";
+import ProfileCardDoodleBg from "../ProfileCardDoodleBg";
 
 const ProfileWithPostEditShare = ({
   privateDashboardData,
@@ -28,7 +30,15 @@ const ProfileWithPostEditShare = ({
     !!privateDashboardData?.resume
   );
   const isChecked = useSelector((state) => state.resumeToggle.isVisible);
+  const dispatch = useDispatch();
   const [imageBroken, setImageBroken] = useState(false);
+  const ownStarCount = Number(privateDashboardData?.likes || 0);
+
+  useEffect(() => {
+    if (typeof privateDashboardData?.isResumePublic === "boolean") {
+      dispatch(toggleResume({ isVisible: privateDashboardData.isResumePublic }));
+    }
+  }, [privateDashboardData?.isResumePublic, dispatch]);
   const fullName = privateDashboardData
     ? `${privateDashboardData.firstName || ''} ${privateDashboardData.lastName || ''}`.trim()
     : getUserFullName();
@@ -239,7 +249,9 @@ const ProfileWithPostEditShare = ({
 
   return (
     <div className="main-profile-with-post-share">
-      <div className="img-share-div">
+      <ProfileCardDoodleBg />
+      <div className="own-profile-card-inner">
+        <div className="img-share-div">
         {!privateDashboardData ? (
           <div className="loader-main-div">
             <span className="loader-new-saif"></span>{" "}
@@ -258,6 +270,18 @@ const ProfileWithPostEditShare = ({
             aria-label="Profile Initials"
           >
             {profileInitials}
+          </div>
+        )}
+        {ownStarCount > 0 && (
+          <div
+            className="own-profile-star-badge"
+            title={`${ownStarCount} ${
+              ownStarCount === 1 ? "person" : "people"
+            } starred your profile`}
+            aria-label={`${ownStarCount} profile stars`}
+          >
+            <FaStar className="own-profile-star-icon" />
+            <span>{ownStarCount}</span>
           </div>
         )}
       </div>
@@ -569,6 +593,7 @@ const ProfileWithPostEditShare = ({
         onChange={handleFileChange}
         accept=".pdf,.docx,.xlsx"
       />
+      </div>
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import "./profiledashboarduserview.css";
 import ProfileWithFollowAndMail from "../ProfileWithFollowAndMail/ProfileWithFollowAndMail";
 import UserStatsSection from "../UserStatsSection/UserStatsSection";
@@ -12,7 +12,7 @@ import MoreAboutYourCollegeSection from "../MoreAboutYourCollegeSection/MoreAbou
 import EducationResume from "../EducationResume/EducationResume";
 import ExperienceResume from "../ExperienceResume/ExperienceResume";
 import SkillsResume from "../SkillsResume/SkillsResume";
-import { getUserId } from "../../../../features/User/UserDetails";
+import { getUserId, isUserLoggedIn } from "../../../../features/User/UserDetails";
 import axios from "axios";
 import { API_URL, Bucket_URL } from "../../../../services/APIUtils";
 import { getAccessToken } from "../../../../features/getCookieValues";
@@ -21,7 +21,7 @@ import { useParams } from "react-router-dom";
 import AdsenseComp from "../../../AdsenseComp/AdsenseComp";
 
 const ProfileDashboardUserView = () => {
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 520);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 900);
   const [DashboardAdminData, setDashboardAdminData] = useState(null);
   const [recommendationData, setRecommendationData] = useState([]);
   const [fellowUsers, setFellowUsers] = useState([]);
@@ -37,9 +37,13 @@ const ProfileDashboardUserView = () => {
   const [error, setError] = useState(null);
   const { userId } = useParams();
 
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [userId]);
+
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth <= 520);
+      setIsMobile(window.innerWidth <= 900);
     };
 
     window.addEventListener("resize", handleResize);
@@ -50,8 +54,14 @@ const ProfileDashboardUserView = () => {
 
   const getPublicDashboardData = async () => {
     try {
+      const headers = {};
+      if (isUserLoggedIn()) {
+        const token = getAccessToken();
+        if (token) headers.accesstoken = token;
+      }
       const response = await axios.get(
-        `${API_URL}api/v1/userDashboard/public/${userId}`
+        `${API_URL}api/v1/userDashboard/public/${userId}`,
+        { headers }
       );
       if (response.status === 200) {
         setDashboardAdminData(response.data.data.data);
@@ -70,7 +80,7 @@ const ProfileDashboardUserView = () => {
 
     const collegeId = DashboardAdminData?.educationDetails?.[0]?.collegeId?._id;
     if (collegeId) {
-      getFellowUsersData(collegeId);
+      // getFellowUsersData(collegeId);
       getCollegeDetails(collegeId, "about");
       getCollegeDetails(collegeId, "club");
       getCollegeDetails(collegeId, "almas");
@@ -182,21 +192,19 @@ const ProfileDashboardUserView = () => {
             <UserStatsSection DashboardAdminData={DashboardAdminData} />
           </div>
 
-          {/* //in desktop yeh dikhega */}
-
-          {isMobile ? null : (
+          {/* Other students from college & unavailable banner commented out per design update */}
+          {/* {isMobile ? null : (
             <>
-              {DashboardAdminData &&
-                DashboardAdminData.educationDetails.length > 0 && (
-                  <div style={{ marginTop: 10 }}>
+              {DashboardAdminData?.educationDetails?.length > 0 && (
+                  <div style={{ marginTop: 12 }}>
                     <UserViewStudentFollow
                       fellowUsers={fellowUsers}
-                      title={`Other students from ${
-                        DashboardAdminData &&
-                        DashboardAdminData?.educationDetails &&
+                      title={
                         DashboardAdminData?.educationDetails?.[0]?.collegeId
-                          .collegeName
-                      }`}
+                          ?.collegeName
+                          ? `Other students from ${DashboardAdminData.educationDetails[0].collegeId.collegeName}`
+                          : "Other students from your college"
+                      }
                     />
                   </div>
                 )}
@@ -215,7 +223,7 @@ const ProfileDashboardUserView = () => {
 
               <div style={{ marginTop: 10 }}>
                 <img
-                onClick={handleRedirect}
+                  onClick={handleRedirect}
                   alt="banner"
                   className="user-view-img"
                   style={{ borderRadius: 8, cursor: "pointer" }}
@@ -223,89 +231,112 @@ const ProfileDashboardUserView = () => {
                 />
               </div>
             </>
-          )}
+          )} */}
         </div>
 
         <div className="right-profile-dashboard-user">
-          <div style={{ marginTop: 0 }}>
-            <div
-              style={{
-                marginBottom: 10,
-              }}
-            >
-              <h3
-                style={{
-                  fontSize: 20,
-                  fontWeight: 600,
-                  lineHeight: "24px",
-                  color: "#002B36",
-                  marginBottom: 0,
-                }}
-              >
-                {`${DashboardAdminData?.firstName}'s Profile`}
-              </h3>
-            </div>
-            <UserProfileAboutDesc DashboardAdminData={DashboardAdminData} />
-            <div className="profile-dashboard-resume-grid">
-              <div className="profile-dashboard-resume-grid-left">
-                <EducationResume DashboardAdminData={DashboardAdminData} />
-                <SkillsResume DashboardAdminData={DashboardAdminData} />
-                <AchievementsResume DashboardAdminData={DashboardAdminData} />
-                <CertificationsResume DashboardAdminData={DashboardAdminData} />
-              </div>
-              <div className="profile-dashboard-resume-grid-right">
+          <div className="resume-sheet-panel">
+            {/* Editorial Resume Header */}
+            <header className="resume-sheet-header">
+              <h1 className="resume-sheet-name">
+                {DashboardAdminData
+                  ? [DashboardAdminData.firstName, DashboardAdminData.lastName]
+                      .filter(Boolean)
+                      .join(" ") || "engineerHUB Member"
+                  : "Candidate Resume"}
+              </h1>
+              <p className="resume-sheet-meta">
+                {(() => {
+                  const exp = DashboardAdminData?.experienceDetails?.[0];
+                  const desig = (exp?.designation || "").trim();
+                  const org = (exp?.organisationName || "").trim();
+                  const college = (
+                    DashboardAdminData?.educationDetails?.[0]?.collegeId
+                      ?.collegeName || ""
+                  ).trim();
+                  const roleLine =
+                    desig && org
+                      ? desig.toLowerCase().includes(org.toLowerCase())
+                        ? desig
+                        : `${desig} at ${org}`
+                      : desig || org || null;
+                  return (
+                    [roleLine, college].filter(Boolean).join(" • ") ||
+                    "engineerHUB Member"
+                  );
+                })()}
+              </p>
+            </header>
+
+            {/* Classy Two-Column Resume Body */}
+            <div className="resume-sheet-columns">
+              <div className="resume-sheet-main-col">
+                <UserProfileAboutDesc DashboardAdminData={DashboardAdminData} />
                 <ExperienceResume DashboardAdminData={DashboardAdminData} />
+                <EducationResume DashboardAdminData={DashboardAdminData} />
                 <ProjectsResume DashboardAdminData={DashboardAdminData} />
               </div>
-            </div>
-            <div style={{ marginTop: 15 }}>
-              <YourActivitySection
-                streakData={streakData}
-                jobData={jobData}
-                internshipData={internshipData}
-                postData={postData}
-                isUserView={true}
-                userId={userId}
-              />
-            </div>
 
+              <aside className="resume-sheet-side-col">
+                <SkillsResume DashboardAdminData={DashboardAdminData} />
+                <CertificationsResume DashboardAdminData={DashboardAdminData} />
+                <AchievementsResume DashboardAdminData={DashboardAdminData} />
+              </aside>
+            </div>
+          </div>
 
-            {/* //in mobile yeh dikhega */}
-            {isMobile ? (
-              <>
-                <div style={{ marginTop: 10 }}>
+          <div style={{ marginTop: 16 }}>
+            <YourActivitySection
+              streakData={streakData}
+              jobData={jobData}
+              internshipData={internshipData}
+              postData={postData}
+              isUserView={true}
+              userId={userId}
+            />
+          </div>
+
+          {/* Mobile other students from college & unavailable banner commented out */}
+          {/* {isMobile ? (
+            <>
+              {DashboardAdminData?.educationDetails?.length > 0 && (
+                <div style={{ marginTop: 12 }}>
                   <UserViewStudentFollow
                     fellowUsers={fellowUsers}
-                    title={`Other students from ${
-                      DashboardAdminData &&
-                      DashboardAdminData.educationDetails &&
+                    title={
                       DashboardAdminData?.educationDetails?.[0]?.collegeId
-                        .collegeName
-                    }`}
+                        ?.collegeName
+                        ? `Other students from ${DashboardAdminData.educationDetails[0].collegeId.collegeName}`
+                        : "Other students from your college"
+                    }
                   />
                 </div>
+              )}
 
-                <div style={{ marginTop: 10 }}>
+              {followUsers.followings && (
+                <div style={{ marginTop: 12 }}>
                   <UserViewStudentFollowAlsoFollow
                     followUsers={followUsers}
-                    title={`${
-                      DashboardAdminData && DashboardAdminData.firstName
-                    } also follows`}
+                    title={
+                      DashboardAdminData?.firstName
+                        ? `${DashboardAdminData.firstName} also follows`
+                        : "Following"
+                    }
                   />
                 </div>
+              )}
 
-                <div style={{ marginTop: 10 }}>
-                  <img
-                    className="user1-view-img"
-                    style={{ borderRadius: 8 }}
-                    src="./rectangle-img.png"
-                  />
-                </div>
-              </>
-            ) : null}
-
-            {/* in mobile yeh dikhega */}
-          </div>
+              <div style={{ marginTop: 12 }}>
+                <img
+                  onClick={handleRedirect}
+                  alt="banner"
+                  className="user1-view-img"
+                  style={{ borderRadius: 12, cursor: "pointer" }}
+                  src={`${Bucket_URL}banner-cosdata-mobile.png`}
+                />
+              </div>
+            </>
+          ) : null} */}
         </div>
         {/*
         <div className="d-flex justify-content-center mb-3">

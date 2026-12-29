@@ -2,53 +2,40 @@ import React from "react";
 import "./skillsresume.css";
 
 const SkillsResume = ({ DashboardAdminData }) => {
-  const hasSkillsDetails =
-    DashboardAdminData &&
-    DashboardAdminData.skillsDetails &&
-    DashboardAdminData.skillsDetails.length > 0;
+  const skillDetails = Array.isArray(DashboardAdminData?.skillsDetails)
+    ? DashboardAdminData.skillsDetails
+    : [];
+
+  const allSkills = [];
+  const seen = new Set();
+  for (const item of skillDetails) {
+    const rawList = String(item?.skills || "").split(",");
+    for (const raw of rawList) {
+      const clean = raw.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      allSkills.push(clean);
+    }
+  }
 
   return (
-    <div className="skills-resume-main-div">
-      <h3
-        style={{
-          fontSize: 18,
-          fontWeight: 600,
-          lineHeight: "24px",
-          color: "#002B36",
-          marginBottom: 0,
-        }}
-      >
-        Skills
-      </h3>
+    <section className="resume-section skills-resume-main-div">
+      <h3 className="resume-section-heading">Skills</h3>
 
-      {!hasSkillsDetails ? (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            padding: "20px",
-            margin: 0,
-          }}
-        >
-          <p style={{ margin: 0 }}>No Skills Added.</p>
-        </div>
+      {allSkills.length === 0 ? (
+        <p className="resume-empty-filler">No skills added yet.</p>
       ) : (
-        <div className="skills-box-main">
-          {DashboardAdminData &&
-            DashboardAdminData?.skillsDetails?.map((skill, index) => {
-              const skillList = skill.skills.split(",");
-              return skillList?.map((singleSkill, skillIndex) =>
-                singleSkill && singleSkill !== "" ? (
-                  <span key={`${index}-${skillIndex}`} className="skills-box">
-                    {singleSkill}
-                  </span>
-                ) : null
-              );
-            })}
+        <div className="resume-skills-list">
+          {allSkills.map((skill, idx) => (
+            <span key={`${skill}-${idx}`} className="resume-skill-chip">
+              {skill}
+            </span>
+          ))}
         </div>
       )}
-    </div>
+    </section>
   );
 };
 

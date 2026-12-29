@@ -28,6 +28,7 @@ const CampusDetails = lazy(() => import("./pages/Campus/CampusDetails"));
 const TrendingEvents = lazy(() => import("./pages/Campus/TrendingEvents"));
 import ChangePassword from "./pages/User/ForgotPassword/ChangePassword";
 import ProfilePopUp from "./components/ProfileSection/ProfilePopUp/ProfilePopUp";
+import NewYearCelebrationModal from "./components/NewYearCelebration/NewYearCelebrationModal";
 // import TestimonialsPopup from "./pages/Company/TestimonialsSection/TestimonialsPopup";
 import CompanyDashboard from "./pages/Profile/CompanyDashboard/CompanyDashboard";
 import CompanyEditProfile from "./pages/Profile/CompanyDashboard/CompanyEditProfile";
@@ -338,6 +339,7 @@ function App() {
       <ToastContainer />
       <GlobalSnackbar />
       {!isCandidateAssessmentRoute && !isProctoringReportRoute && <ProfilePopUp />}
+      <NewYearCelebrationModal />
       {/* <TestimonialsPopup show={showPopup} onClose={handleClosePopup} /> */}
       {/* <FloatingChatButton /> */}
       <Suspense fallback={<LoadingPage />}>

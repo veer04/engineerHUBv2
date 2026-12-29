@@ -9,15 +9,23 @@
 }
 .main-profile-dashboard-panel {
   display: flex;
+  align-items: stretch;
   gap: 16px;
 }
 
 .main-profile-dashboard-left {
   width: 367px;
+  flex-shrink: 0;
+}
+
+.main-profile-dashboard-left-sticky {
+  position: sticky;
+  top: var(--profile-left-sticky-top, calc(var(--navbar-height, 4.875rem) + 18px));
 }
 
 .main-profile-dashboard-right {
   width: calc(100% - 367px - 16px);
+  min-width: 0;
 }
 
 .profile-dashboard-rectangle-img-1 {
@@ -38,6 +46,11 @@
 
   .main-profile-dashboard-left {
     width: 100%;
+  }
+
+  .main-profile-dashboard-left-sticky {
+    position: static;
+    top: auto;
   }
 
   .main-profile-dashboard-right {
