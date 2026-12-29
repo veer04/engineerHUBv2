@@ -30,8 +30,10 @@ const UserStatsSection = ({ DashboardAdminData }) => {
   };
 
   useEffect(() => {
-    getStatsData();
-  }, []);
+    if (userId) {
+      getStatsData();
+    }
+  }, [userId]);
 
   //
 
@@ -55,9 +57,9 @@ const UserStatsSection = ({ DashboardAdminData }) => {
             marginBottom: 0,
           }}
         >
-          {DashboardAdminData
+          {DashboardAdminData?.firstName
             ? `${DashboardAdminData.firstName}'s Stats`
-            : "Your Stats"}
+            : "Profile Stats"}
         </h3>
       </div>
 

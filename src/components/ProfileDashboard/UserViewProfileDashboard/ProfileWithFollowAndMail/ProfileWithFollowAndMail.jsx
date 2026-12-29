@@ -1,344 +1,355 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import "./profilewithfollowandmail.css";
-import { FaRegThumbsUp, FaUserCircle } from "react-icons/fa";
+import {
+  FaRegStar,
+  FaStar,
+  FaUserCircle,
+  FaLock,
+  FaFileAlt,
+} from "react-icons/fa";
 import { FaGraduationCap } from "react-icons/fa6";
 import { HiOutlineBuildingOffice2 } from "react-icons/hi2";
-
-import { FaThumbsUp } from "react-icons/fa";
+import { FiMail, FiExternalLink } from "react-icons/fi";
 import axios from "axios";
 import { API_URL } from "../../../../services/APIUtils";
-import { getUserId } from "../../../../features/User/UserDetails";
-import { Bounce, toast } from "react-toastify";
+import {
+  getUserId,
+  isUserLoggedIn,
+} from "../../../../features/User/UserDetails";
+import { getInitials } from "../../../../features/User/avatarUtils";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { getAccessToken } from "../../../../features/getCookieValues";
-import { useSelector } from "react-redux";
+import { useNavigate, useParams } from "react-router-dom";
+import ProfileCardDoodleBg from "../../ProfileCardDoodleBg";
 
 const ProfileWithFollowAndMail = ({ DashboardAdminData }) => {
-  const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
-  const [isFollowActive, setFollowActive] = useState(false);
-  const [isMailActive, setMailActive] = useState(false);
-  const [fellowUsers, setFellowUsers] = useState([]);
-  const [fellowUsersID, setFellowUsersID] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const isChecked = useSelector((state) => state.resumeToggle.isVisible);
+  const { userId: profileId } = useParams();
+  const navigate = useNavigate();
+
+  const [starCount, setStarCount] = useState(0);
+  const [isStarred, setIsStarred] = useState(false);
+  const [isStarring, setIsStarring] = useState(false);
+  const [imageBroken, setImageBroken] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showPrivateResumeModal, setShowPrivateResumeModal] = useState(false);
+
+  useEffect(() => {
+    setImageBroken(false);
+    setStarCount(Number(DashboardAdminData?.likes || 0));
+    setIsStarred(Boolean(DashboardAdminData?.isStarred));
+  }, [DashboardAdminData]);
+
+  const fullName = DashboardAdminData
+    ? [DashboardAdminData.firstName, DashboardAdminData.lastName]
+        .filter(Boolean)
+        .join(" ") || "engineerHUB Member"
+    : "Loading...";
+
+  const subtitle = (
+    DashboardAdminData?.aboutMe ||
+    DashboardAdminData?.bio ||
+    ""
+  ).trim();
+
+  const collegeName =
+    DashboardAdminData?.educationDetails?.[0]?.collegeId?.collegeName || "";
+  const orgName =
+    DashboardAdminData?.experienceDetails?.[0]?.organisationName || "";
+
+  const isResumePublic =
+    DashboardAdminData?.isResumePublic !== false &&
+    Boolean(DashboardAdminData?.resume);
 
   const handleViewResume = () => {
-    if (DashboardAdminData?.resume) {
-      window.open(DashboardAdminData.resume, "_blank");
-    } else {
-      toast.error("Resume not available yet!");
+    if (isResumePublic && DashboardAdminData?.resume) {
+      window.open(DashboardAdminData.resume, "_blank", "noopener,noreferrer");
+      return;
     }
+    setShowPrivateResumeModal(true);
   };
 
-  const likesPrint =
-    DashboardAdminData &&
-    DashboardAdminData.length > 0 &&
-    DashboardAdminData.likes;
-
-  const handleMailClick = () => {
-    setMailActive(!isMailActive);
+  const handleContactClick = () => {
+    if (!DashboardAdminData?.email) {
+      toast.info("Contact email is not available for this user.");
+      return;
+    }
     window.location.href = `mailto:${DashboardAdminData.email}`;
   };
 
-  const handleThumbsUpClick = () => {
-    setIsLiked(true);
-    setLikeCount(likeCount + 1);
-  };
-  const getFellowUsersData = async (collegeId) => {
-    if (!collegeId) return;
-    setLoading(true);
-    try {
-      const response = await axios.get(`${API_URL}api/v1/userDashboard/fellow-users`, {
-        params: { collegeId, limit: 10, page: 1 },
-      });
-      if (response.data) setFellowUsers(response.data.data);
-    } catch (error) {
-      console.error("Error fetching fellow users:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-  
-  const handleFollowClick = async () => {
-    const userId = getUserId();
-    const token = getAccessToken();
-
-    if (!token) {
-      toast.error("🚨 Access token not found. Please log in again.", {
-        position: "top-right",
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "dark",
-        transition: Bounce,
-      });
+  const handleStarClick = async () => {
+    if (!isUserLoggedIn() || !getAccessToken()) {
+      setShowLoginModal(true);
       return;
     }
 
-    const config = {
-      headers: {
-        accesstoken: token,
-      },
-    };
+    const viewerId = getUserId();
+    if (viewerId && profileId && String(viewerId) === String(profileId)) {
+      toast.info("You cannot star your own profile.");
+      return;
+    }
 
-    setIsLoading(true);
+    if (!profileId || isStarring) return;
+
+    const token = getAccessToken();
+    const nextStarred = !isStarred;
+    const prevCount = starCount;
+
+    // Optimistic update
+    setIsStarred(nextStarred);
+    setStarCount((c) => Math.max(0, c + (nextStarred ? 1 : -1)));
+    setIsStarring(true);
 
     try {
-      if (isFollowActive) {
-        await axios.post(
-          `${API_URL}api/v1/userDashboard/unfollow/${userId}`,
-          {},
-          config
-        );
-        setFollowActive(false);
-        toast("❌ You have unfollowed the user!", {
-          position: "top-right",
-          autoClose: 5000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          progress: undefined,
-          theme: "dark",
-          transition: Bounce,
-        });
-      } else {
-        await axios.post(
-          `${API_URL}api/v1/userDashboard/follow/${userId}`,
-          {},
-          config
-        );
-        setFollowActive(true);
-        toast("🥳 You are now following the user!", {
-          position: "top-right",
-          autoClose: 5000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          progress: undefined,
-          theme: "dark",
-          transition: Bounce,
-        });
+      const endpoint = nextStarred ? "like" : "unlike";
+      const res = await axios.post(
+        `${API_URL}api/v1/userDashboard/${endpoint}/${profileId}`,
+        {},
+        { headers: { accesstoken: token } }
+      );
+      if (typeof res.data?.data?.likes === "number") {
+        setStarCount(res.data.data.likes);
+      }
+      if (typeof res.data?.data?.isStarred === "boolean") {
+        setIsStarred(res.data.data.isStarred);
       }
     } catch (error) {
-      toast.error("🚨 Something went wrong. Please try again!", {
-        position: "top-right",
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "dark",
-        transition: Bounce,
-      });
-      console.error("Error following/unfollowing user:", error);
+      setIsStarred(!nextStarred);
+      setStarCount(prevCount);
+      toast.error(
+        error?.response?.data?.message || "Could not update star. Please try again."
+      );
     } finally {
-      setIsLoading(false);
+      setIsStarring(false);
     }
   };
 
-  return (
-    <div className="main-profile-with-follow-and-mail">
-      <div className="img-share-div">
-        {!DashboardAdminData ? (
-          <div className="loader-main-div">
-            <span className="loader-new-saif1"></span>
-          </div>
-        ) : DashboardAdminData?.image ? (
-          <img
-            src={DashboardAdminData.image}
-            className="g2-img"
-            alt="g2_img"
-          />
-        ) : (
-          <FaUserCircle
-            className="g2-img"
-            style={{
-              color: "#719ba5",
-              backgroundColor: "#f0f4f5",
-              padding: "5px",
-              boxSizing: "border-box"
-            }}
-          />
-        )}
+  useEffect(() => {
+    if (!showPrivateResumeModal && !showLoginModal) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowPrivateResumeModal(false);
+        setShowLoginModal(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showPrivateResumeModal, showLoginModal]);
 
-        {/* <div>
-          <div className="img-thumbsup-div">
-            {isLiked ? (
-              <FaThumbsUp
-                className="thumbs-up-icon animate"
-                color="#128381"
-                size={22}
+  const activeModal = showPrivateResumeModal
+    ? {
+        titleId: "private-resume-title",
+        icon: <FaLock />,
+        iconModifier: "profile-action-modal-icon--amber",
+        title: "Resume Kept Private",
+        text: "This user has kept their resume private. You can reach out directly via Contact if needed.",
+        onClose: () => setShowPrivateResumeModal(false),
+        secondaryAction: DashboardAdminData?.email
+          ? {
+              label: "Contact User",
+              onClick: () => {
+                setShowPrivateResumeModal(false);
+                handleContactClick();
+              },
+            }
+          : null,
+        primaryAction: {
+          label: "Got it",
+          onClick: () => setShowPrivateResumeModal(false),
+        },
+      }
+    : showLoginModal
+    ? {
+        titleId: "login-star-title",
+        icon: <FaStar />,
+        iconModifier: "profile-action-modal-icon--teal",
+        title: "Login to Star Profile",
+        text: "Please log in to your engineerHUB account to star profiles.",
+        onClose: () => setShowLoginModal(false),
+        secondaryAction: {
+          label: "Cancel",
+          onClick: () => setShowLoginModal(false),
+        },
+        primaryAction: {
+          label: "Log in",
+          onClick: () => {
+            setShowLoginModal(false);
+            navigate("/login");
+          },
+        },
+      }
+    : null;
+
+  return (
+    <>
+      <div className="main-profile-with-follow-and-mail">
+        <ProfileCardDoodleBg />
+
+        <div className="profile-card-inner">
+          <div className="img-share-div">
+            {!DashboardAdminData ? (
+              <div className="loader-main-div">
+                <span className="loader-new-saif1"></span>
+              </div>
+            ) : DashboardAdminData?.image && !imageBroken ? (
+              <img
+                src={DashboardAdminData.image}
+                className="g2-img"
+                alt={fullName}
+                onError={() => setImageBroken(true)}
               />
+            ) : DashboardAdminData ? (
+              <div className="g2-img-initials" aria-label={fullName}>
+                {getInitials(fullName)}
+              </div>
             ) : (
-              <FaRegThumbsUp
-                className="thumbs-up-icon animate"
-                color="#128381"
-                size={22}
-              />
+              <FaUserCircle className="g2-img" />
             )}
 
-            <FaThumbsUp
-              className="thumbs-up-icon animate"
-              color="#128381"
-              size={22}
-            />
-          </div>
-          <h4
-            style={{
-              fontSize: 12,
-              marginTop: 5,
-              color: "white",
-              fontWeight: 400,
-              textAlign: "center",
-            }}
-          >
-            {likeCount} {likeCount === 1 ? "Like" : "Likes"}
-            <p>{DashboardAdminData?.likes || 0} likes</p>
-          </h4>
-        </div> */}
-      </div>
-
-      <div className="name-desc-div">
-        <h3 className="g-3-text">
-          {" "}
-          {DashboardAdminData
-            ? `${DashboardAdminData.firstName} ${DashboardAdminData.lastName}`
-            : "Your Name"}
-        </h3>
-        <h2
-          style={{
-            fontWeight: 400,
-            fontSize: 16,
-            lineHeight: "22px",
-            color: "#f3f3f3",
-            display: "-webkit-box",
-            WebkitBoxOrient: "vertical",
-            WebkitLineClamp: 2, // Limits text to 2 lines
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {DashboardAdminData?.aboutMe ||
-            "Associate Software engineer at company name"}
-        </h2>
-      </div>
-
-      {DashboardAdminData && DashboardAdminData.educationDetails.length > 0 && (
-        <div style={{ marginTop: 10 }} className="icon-div">
-          <div>
-            <FaGraduationCap size={22} color="white" />
-          </div>
-          <div>
-            <h3
-              style={{
-                fontWeight: 400,
-                fontSize: 14,
-
-                lineHeight: "22px",
-                color: "#f3f3f3",
-                marginBottom: 0,
-              }}
-            >
-              {DashboardAdminData.educationDetails[0].collegeId.collegeName ||
-                " Ajay Kumar Garg Engineering College"}
-            </h3>
-          </div>
-        </div>
-      )}
-
-      {DashboardAdminData &&
-        DashboardAdminData.experienceDetails.length > 0 && (
-          <div style={{ marginTop: 5 }} className="icon-div">
-            <div>
-              <HiOutlineBuildingOffice2 size={22} color="white" />
-            </div>
-            <div>
-              <h3
-                style={{
-                  fontWeight: 400,
-                  fontSize: 14,
-
-                  lineHeight: "22px",
-                  color: "#f3f3f3",
-                  marginBottom: 0,
-                }}
+            {starCount > 0 && (
+              <div
+                className="profile-star-badge"
+                title={`${starCount} ${
+                  starCount === 1 ? "person" : "people"
+                } starred this profile`}
+                aria-label={`${starCount} profile stars`}
               >
-                {DashboardAdminData.experienceDetails[0].organisationName ||
-                  "engineerHub"}
-              </h3>
+                <FaStar className="profile-star-badge-icon" />
+                <span>{starCount}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="name-desc-div">
+            <h3 className="g-3-text">{fullName}</h3>
+            {subtitle ? (
+              <p className="profile-card-subtitle">{subtitle}</p>
+            ) : (
+              <p className="profile-card-subtitle profile-card-subtitle--muted">
+                engineerHUB Member
+              </p>
+            )}
+          </div>
+
+          {(collegeName || orgName) && (
+            <div className="profile-card-meta-list">
+              {collegeName && (
+                <div className="icon-div">
+                  <FaGraduationCap className="profile-meta-icon" />
+                  <span className="profile-meta-text">{collegeName}</span>
+                </div>
+              )}
+              {orgName && (
+                <div className="icon-div">
+                  <HiOutlineBuildingOffice2 className="profile-meta-icon" />
+                  <span className="profile-meta-text">{orgName}</span>
+                </div>
+              )}
             </div>
-          </div>
-        )}
-
-      <div className="btn-siv-edit-post-share">
-        <button
-          onClick={handleFollowClick}
-          className={isFollowActive ? "btn-active" : "btn-default"}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <div className="loader"></div>
-          ) : isFollowActive ? (
-            "Following"
-          ) : (
-            "Follow"
           )}
-        </button>
-        <button
-          onClick={handleMailClick}
-          className={isMailActive ? "btn-active" : "btn-default"}
-        >
-          {isMailActive ? "Mailing" : "Mail"}
-        </button>
-      </div>
 
-      <div className="score-update-view">
-        <div
-          style={{
-            display: "flex ",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <div>
-            <h3
-              style={{
-                fontSize: 16,
-                marginLeft: 4,
-                marginBottom: 0,
-                fontWeight: 600,
-              }}
+          <div className="btn-siv-edit-post-share">
+            <button
+              type="button"
+              onClick={handleStarClick}
+              className={`profile-action-btn ${
+                isStarred ? "btn-active" : "btn-default"
+              }`}
+              disabled={isStarring}
             >
-              Resume
-            </h3>
+              {isStarred ? (
+                <FaStar className="action-btn-icon action-btn-icon--gold" />
+              ) : (
+                <FaRegStar className="action-btn-icon" />
+              )}
+              <span>{isStarred ? "Starred" : "Star"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleContactClick}
+              className="profile-action-btn btn-default"
+            >
+              <FiMail className="action-btn-icon" />
+              <span>Contact</span>
+            </button>
           </div>
-          {/* <div
-            style={{
-              backgroundColor: "#F7D77F",
-              padding: "4px 6px",
-              borderRadius: 8,
-            }}
-          >
-            <h3 style={{ fontSize: 12, marginBottom: 0, fontWeight: 500 }}>
-              ATS Score: 70%
-            </h3>
-          </div> */}
-          <div className="update-view-trash-download">
-            <div className="update-view-btn">
-              <button onClick={handleViewResume}>View</button>
+
+          <div className="score-update-view">
+            <div className="resume-bar-row">
+              <div className="resume-bar-label">
+                <FaFileAlt className="resume-bar-icon" />
+                <span>Resume</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleViewResume}
+                className={`resume-bar-btn ${
+                  isResumePublic ? "" : "resume-bar-btn--private"
+                }`}
+              >
+                {isResumePublic ? (
+                  <>
+                    <span>View</span>
+                    <FiExternalLink />
+                  </>
+                ) : (
+                  <>
+                    <FaLock />
+                    <span>View</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {activeModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="profile-action-modal-overlay"
+            onClick={activeModal.onClose}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={activeModal.titleId}
+          >
+            <div
+              className="profile-action-modal-card"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className={`profile-action-modal-icon ${activeModal.iconModifier}`}>
+                {activeModal.icon}
+              </div>
+              <h4 id={activeModal.titleId} className="profile-action-modal-title">
+                {activeModal.title}
+              </h4>
+              <p className="profile-action-modal-text">{activeModal.text}</p>
+              <div className="profile-action-modal-actions">
+                {activeModal.secondaryAction && (
+                  <button
+                    type="button"
+                    className="modal-btn modal-btn--secondary"
+                    onClick={activeModal.secondaryAction.onClick}
+                  >
+                    {activeModal.secondaryAction.label}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="modal-btn modal-btn--primary"
+                  onClick={activeModal.primaryAction.onClick}
+                >
+                  {activeModal.primaryAction.label}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 };
 

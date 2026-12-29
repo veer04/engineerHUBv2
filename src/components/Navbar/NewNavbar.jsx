@@ -15,6 +15,7 @@ import NotificationBadge from "../NotificationBadge/NotificationBadge";
 import useChatNotifications from "../../hooks/useChatNotifications";
 import { ENABLE_COMMUNITY_CHAT } from "../../config/featureFlags";
 import { FaUserTie } from "react-icons/fa";
+import LogoCelebration from "../NewYearCelebration/LogoCelebration";
 
 export default function NewNavbar() {
   const DEFAULT_PROFILE_IMAGE = `${Bucket_URL}ui/banners/Student.png`;
@@ -144,7 +145,9 @@ export default function NewNavbar() {
       }`}
     >
       <Link to="/" className="navbar-logo">
-        <img src={`${Bucket_URL}ui/icons/engineerhub_logo.svg`} alt="engineerHUB logo" loading="lazy" />
+        <LogoCelebration>
+          <img src={`${Bucket_URL}ui/icons/engineerhub_logo.svg`} alt="engineerHUB logo" loading="lazy" />
+        </LogoCelebration>
       </Link>
       <div className="pages">
         {ENABLE_COMMUNITY_CHAT &&

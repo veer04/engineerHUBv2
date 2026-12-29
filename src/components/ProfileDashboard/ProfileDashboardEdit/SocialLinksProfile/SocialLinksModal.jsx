@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import "./socialLinksModal.css";
 import { IoMdClose } from "react-icons/io";
 import { API_URL } from "../../../../services/APIUtils";
@@ -200,9 +201,9 @@ const SocialLinksModal = ({ isOpen, onClose, data, setProfileData }) => {
     setFormData({});
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div className="social-modal-overlay">
       <div className="social-modal">
         <div className="modal-header">
@@ -325,7 +326,8 @@ const SocialLinksModal = ({ isOpen, onClose, data, setProfileData }) => {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

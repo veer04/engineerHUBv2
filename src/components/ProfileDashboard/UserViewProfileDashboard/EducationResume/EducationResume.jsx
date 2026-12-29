@@ -1,187 +1,64 @@
 import React from "react";
 import "./educationresume.css";
+
 const EducationResume = ({ DashboardAdminData }) => {
-  const hasEducationDetails =
-    DashboardAdminData &&
-    DashboardAdminData.educationDetails &&
-    DashboardAdminData.educationDetails.length > 0;
+  const educations = Array.isArray(DashboardAdminData?.educationDetails)
+    ? DashboardAdminData.educationDetails
+    : [];
 
   const formatYear = (dateString) => {
     if (!dateString) return "N/A";
-    const year = new Date(dateString).getFullYear();
-    return year === 1970 ? "N/A" : year;
+    const d = new Date(dateString);
+    if (Number.isNaN(d.getTime())) return "N/A";
+    const year = d.getFullYear();
+    return year <= 1970 ? "N/A" : String(year);
   };
 
   return (
-    <div className="education-resume-main-div">
-      <h3
-        style={{
-          fontSize: 18,
-          fontWeight: 600,
-          lineHeight: "24px",
-          color: "#002B36",
-          marginBottom: 0,
-        }}
-      >
-        Education
-      </h3>
-      {!hasEducationDetails ? (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            padding: "20px",
-            margin: 0,
-          }}
-        >
-          <p style={{ margin: 0 }}>No Education Added.</p>
-        </div>
+    <section className="resume-section education-resume-main-div">
+      <h3 className="resume-section-heading">Education</h3>
+
+      {educations.length === 0 ? (
+        <p className="resume-empty-filler">No education added yet.</p>
       ) : (
-        <>
-          {DashboardAdminData &&
-            DashboardAdminData.educationDetails.map((education, index) => (
-              <>
-                <div className="degree">
-                  <h3
-                    style={{
-                      fontSize: 16,
-                      fontWeight: 600,
-                      lineHeight: "20px",
-                      color: "#002B36",
-                      marginBottom: 0,
-                    }}
-                  >
-                    {education.collegeId.collegeName}
-                  </h3>
-                  <h3
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 400,
-                      lineHeight: "24px",
-                      color: "#002B36",
-                      marginBottom: 0,
-                    }}
-                  >
-                    {education.degree}
-                  </h3>
+        <div className="resume-timeline-list">
+          {educations.map((education, index) => {
+            const start = formatYear(education.startDate);
+            const end = formatYear(education.endDate);
+            const hasYears = start !== "N/A" || end !== "N/A";
+            const hasMarks =
+              education.marks !== undefined &&
+              education.marks !== null &&
+              String(education.marks).trim() !== "" &&
+              String(education.marks).trim().toUpperCase() !== "N/A";
 
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                      marginTop: 3,
-                    }}
-                  >
-                    <h4
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 400,
-                        lineHeight: "20px",
-                        color: "#547178",
-                        marginBottom: 0,
-                      }}
-                    >
-                      {formatYear(education.startDate)} -{" "}
-                      {formatYear(education.endDate)}
-                    </h4>
-                    <div
-                      style={{
-                        width: "1.4px",
-                        height: "16px",
-                        background: "#547178",
-                      }}
-                    ></div>
-                    <h4
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 400,
-                        lineHeight: "20px",
-                        color: "#547178",
-                        marginBottom: 0,
-                      }}
-                    >
-                      CGPA : {education.marks || "N/A"}
-                    </h4>
-                  </div>
-                </div>
-
-                {index !== DashboardAdminData.educationDetails.length - 1 && (
-                  <div
-                    style={{
-                      height: "2px",
-                      background: "#D1D1D1",
-                      borderRadius: "26px",
-                      marginTop: 12,
-                    }}
-                  ></div>
+            return (
+              <div className="resume-entry" key={education._id || index}>
+                <h4 className="resume-entry-title">
+                  {education.collegeId?.collegeName || "Institution"}
+                </h4>
+                {education.degree && (
+                  <p className="resume-entry-subtitle">{education.degree}</p>
                 )}
-              </>
-            ))}
-        </>
-      )}
-
-      {/* <div className="degree">
-        <h3
-          style={{
-            fontSize: 16,
-            fontWeight: 600,
-            lineHeight: "24px",
-            color: "#002B36",
-            marginBottom: 0,
-          }}
-        >
-          Computer Science
-        </h3>
-        <h3
-          style={{
-            fontSize: 14,
-            fontWeight: 400,
-            lineHeight: "20px",
-            color: "#002B36",
-            marginBottom: 0,
-          }}
-        >
-          Ajay Kumar Garg College of Engineering
-        </h3>
-
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "center",
-            marginTop: 3,
-          }}
-        >
-          <h4
-            style={{
-              fontSize: 14,
-              fontWeight: 400,
-              lineHeight: "20px",
-              color: "#547178",
-              marginBottom: 0,
-            }}
-          >
-            2016-2020
-          </h4>
-          <div
-            style={{ width: "1.4px", height: "16px", background: "#547178" }}
-          ></div>
-          <h4
-            style={{
-              fontSize: 14,
-              fontWeight: 400,
-              lineHeight: "20px",
-              color: "#547178",
-              marginBottom: 0,
-            }}
-          >
-            CGPA : 8.0
-          </h4>
+                {(hasYears || hasMarks) && (
+                  <div className="resume-entry-meta">
+                    {hasYears && (
+                      <span>
+                        {start} – {end}
+                      </span>
+                    )}
+                    {hasYears && hasMarks && (
+                      <span className="resume-meta-dot">•</span>
+                    )}
+                    {hasMarks && <span>CGPA / Score: {education.marks}</span>}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
-      </div> */}
-    </div>
+      )}
+    </section>
   );
 };
 

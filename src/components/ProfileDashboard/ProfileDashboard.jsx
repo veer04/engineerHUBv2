@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import "./profiledashboard.css";
 import ProfileWithPostEditShare from "./ProfileWithPostEditShare/ProfileWithPostEditShare";
 import ProfileCompletionSection from "./ProfileCompletionSection/ProfileCompletionSection";
@@ -17,7 +17,7 @@ import ProfileDashboardUserView from "./UserViewProfileDashboard/ProfileDashboar
 import AdsenseComp from "../AdsenseComp/AdsenseComp";
 import SubscriptionInfoModal from "../SubscriptionModal/SubscriptionInfoModal";
 
-const ProfileDashboard = () => {
+const ProfileDashboardOwnView = ({ currentUserId, userId }) => {
   const [privateDashboardData, setPrivateDashboardData] = useState(null);
   const [privateDashboardDataForComp, setPrivateDashboardDataForComp] =
     useState(null);
@@ -28,13 +28,46 @@ const ProfileDashboard = () => {
   const [postData, setPostData] = useState(null);
   const [limit, setLimit] = useState(10);
   const [page, setPage] = useState(1);
-  const currentUserId = getUserId();
   const [loading, setLoading] = useState(false);
-  const { userId } = useParams();
+  const leftStickyRef = useRef(null);
+  const [leftStickyTop, setLeftStickyTop] = useState(96);
 
-  if (userId && userId != currentUserId) {
-    return <ProfileDashboardUserView />;
-  }
+  useEffect(() => {
+    const el = leftStickyRef.current;
+    if (!el) return undefined;
+
+    const updateStickyTop = () => {
+      const rootFontSize =
+        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const navbarHeightVar = getComputedStyle(document.documentElement)
+        .getPropertyValue("--navbar-height")
+        .trim();
+      let navbarPx = 78;
+      if (navbarHeightVar.endsWith("rem")) {
+        navbarPx = parseFloat(navbarHeightVar) * rootFontSize;
+      } else if (navbarHeightVar.endsWith("px")) {
+        navbarPx = parseFloat(navbarHeightVar);
+      }
+      const topGap = Math.round(navbarPx + 18);
+      const bottomGap = 20;
+      const nextTop = Math.min(topGap, window.innerHeight - el.offsetHeight - bottomGap);
+      setLeftStickyTop((prev) => (prev === nextTop ? prev : nextTop));
+    };
+
+    updateStickyTop();
+
+    let resizeObserver;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(updateStickyTop);
+      resizeObserver.observe(el);
+    }
+    window.addEventListener("resize", updateStickyTop);
+
+    return () => {
+      if (resizeObserver) resizeObserver.disconnect();
+      window.removeEventListener("resize", updateStickyTop);
+    };
+  }, []);
 
   const getPrivateDashboardData = async () => {
     try {
@@ -151,24 +184,30 @@ const ProfileDashboard = () => {
       <main className="main-profile-dashboard">
         <div className="main-profile-dashboard-panel">
           <div className="main-profile-dashboard-left">
-            <ProfileWithPostEditShare
-              privateDashboardData={privateDashboardData}
-              setPrivateDashboardData={setPrivateDashboardData}
-            />
-            <div style={{ marginTop: 20 }}>
-              <ProfileCompletionSection
-                privateDashboardData={privateDashboardDataForComp}
+            <div
+              ref={leftStickyRef}
+              className="main-profile-dashboard-left-sticky"
+              style={{ "--profile-left-sticky-top": `${leftStickyTop}px` }}
+            >
+              <ProfileWithPostEditShare
+                privateDashboardData={privateDashboardData}
+                setPrivateDashboardData={setPrivateDashboardData}
               />
+              <div style={{ marginTop: 20 }}>
+                <ProfileCompletionSection
+                  privateDashboardData={privateDashboardDataForComp}
+                />
+              </div>
+              {/*
+              <img
+                onClick={handleRedirect}
+                className="profile-dashboard-rectangle-img-1"
+                style={{ marginTop: 20, borderRadius: 8, cursor: "pointer" }}
+                src={`${Bucket_URL}banner-cosdata-mobile.png`}
+                alt="banner"
+              />
+              */}
             </div>
-            {/*
-            <img
-              onClick={handleRedirect}
-              className="profile-dashboard-rectangle-img-1"
-              style={{ marginTop: 20, borderRadius: 8, cursor: "pointer" }}
-              src={`${Bucket_URL}banner-cosdata-mobile.png`}
-              alt="banner"
-            />
-            */}
           </div>
 
           <div className="main-profile-dashboard-right">
@@ -220,6 +259,17 @@ const ProfileDashboard = () => {
       </main>
     </>
   );
+};
+
+const ProfileDashboard = () => {
+  const currentUserId = getUserId();
+  const { userId } = useParams();
+
+  if (userId && userId != currentUserId) {
+    return <ProfileDashboardUserView />;
+  }
+
+  return <ProfileDashboardOwnView currentUserId={currentUserId} userId={userId} />;
 };
 
 export default ProfileDashboard;

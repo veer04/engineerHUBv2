@@ -367,4 +367,32 @@
     grid-template-columns: 1fr;
     gap: 0.95rem;
   }
+
+  .companies-lazy-sentinel {
+    padding: 1rem 0.75rem;
+    font-size: 0.84rem;
+  }
+}
+
+.companies-lazy-sentinel {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1.25rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0d9488;
+}
+
+.companies-loading-state .spinner-icon,
+.companies-lazy-sentinel .spinner-icon {
+  animation: companiesSpin 0.9s linear infinite;
+}
+
+@keyframes companiesSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
