@@ -13,6 +13,7 @@ import {
   controller,
   getHiringDataById,
   getUserProfileById,
+  trackHiringRedirectClick,
 } from "../../../services/APIConfig";
 import LoadingPage from "../../../components/Loader/LoadingPage";
 import Page404 from "../../Maintenance/Page404";
@@ -102,8 +103,7 @@ const JobDescription = () => {
   const UserDataPost = () => {
     if (!!hiring?.detailFound?.applyLink) {
       if (hiring?.detailFound?._id) {
-        axios.post(`${API_URL}api/v1/hiring/click/${hiring.detailFound._id}`)
-          .catch(err => console.error("Error tracking click", err));
+        trackHiringRedirectClick(hiring.detailFound._id);
       }
       window.open(hiring?.detailFound?.applyLink, "_blank");
       return;

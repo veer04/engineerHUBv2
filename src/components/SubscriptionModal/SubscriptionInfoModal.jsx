@@ -85,6 +85,7 @@ export default function SubscriptionInfoModal({
           wallet = {},
           activeSubscription,
           latestSubscription,
+          hasPurchasedPlan: serverHasPurchasedPlan,
           subscriptionState = "none",
           effectiveStatus,
         } = res.data.data;
@@ -146,9 +147,21 @@ export default function SubscriptionInfoModal({
         // Calculate credits used for this active cycle
         const creditsUsed = isFree ? 0 : Math.max(0, creditsTotal - creditsRemaining);
 
+        const derivedHasPurchased = Boolean(
+          typeof serverHasPurchasedPlan === "boolean"
+            ? serverHasPurchasedPlan
+            : sub &&
+              sub.planId &&
+              sub.planId !== "free" &&
+              ["active", "expired", "cancelled", "replaced", "superseded"].includes(
+                sub.status
+              )
+        );
+
         const dataObj = {
           planId: plan,
           planName,
+          hasPurchasedPlan: derivedHasPurchased,
           status: wallet.subscriptionStatus || "active",
           effectiveStatus: effectiveStatus || (cancelAtPeriodEnd ? "cancels_at_period_end" : "active"),
           subscriptionState, // 'active' | 'cancellation_scheduled' | 'expired' | 'none'
@@ -306,10 +319,14 @@ export default function SubscriptionInfoModal({
     return null;
   }
 
+  const isAlumniAccount = role === "Alumni";
+  const shouldShowFloatingTrigger =
+    !hideFloatingTrigger && (!isAlumniAccount || Boolean(subscription?.hasPurchasedPlan));
+
   return (
     <>
       {/* 1. Floating Fixed Bottom-Right Information Icon Button (ⓘ) */}
-      {!hideFloatingTrigger && (
+      {shouldShowFloatingTrigger && (
         <button
           type="button"
           className="sub-info-floating-trigger"

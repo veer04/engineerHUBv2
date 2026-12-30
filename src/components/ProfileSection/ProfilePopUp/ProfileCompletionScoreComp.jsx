@@ -1,41 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import "./profilecompletionscore.css";
 import { getUserRole } from "../../../features/User/UserDetails";
+import {
+  computeProfileCompletion,
+  getCompletionTier,
+} from "../../ProfileDashboard/ProfileCompletionSection/profileCompletionUtils";
 
 const ProfileCompletionScoreComp = ({ privateDashboardData }) => {
-  const [profileCompletion, setProfileCompletion] = useState(0);
-  let role = getUserRole();
-
-  useEffect(() => {
-    if (privateDashboardData) {
-      const {
-        achievementDetails = 0,
-        educationDetails = 0,
-        experienceDetails = 0,
-        licenceDetails = 0,
-        projectDetails = 0,
-        resume = 0,
-        skillsDetails = 0,
-        socialMediaDetails = 0,
-      } = privateDashboardData;
-
-      const totalCompletion =
-        achievementDetails +
-        educationDetails +
-        experienceDetails +
-        licenceDetails +
-        projectDetails +
-        resume +
-        skillsDetails +
-        socialMediaDetails;
-
-      const totalFields = 8;
-
-      const averageCompletion = totalCompletion / totalFields;
-
-      setProfileCompletion(totalCompletion);
-    }
-  }, [privateDashboardData]);
+  const role = getUserRole();
+  const { percentage, formattedPercentage } =
+    computeProfileCompletion(privateDashboardData);
+  const { barColor, trackColor, textColor } = getCompletionTier(percentage);
 
   return (
     <div className="profile-completion-score-main-div">
@@ -51,9 +26,9 @@ const ProfileCompletionScoreComp = ({ privateDashboardData }) => {
               marginBottom: 0,
             }}
           >
-            {profileCompletion < 70
+            {percentage <= 70
               ? "Incomplete Profile"
-              : "Congrats!! Profile Completed"}
+              : "Congrats! Profile Completed"}
           </h3>
 
           <h4
@@ -74,27 +49,30 @@ const ProfileCompletionScoreComp = ({ privateDashboardData }) => {
         <div>
           <h4
             style={{
-              fontSize: 26,
-              fontWeight: 600,
+              fontSize: 22,
+              fontWeight: 700,
               lineHeight: "20px",
               fontStyle: "normal",
-              color: profileCompletion >= 70 ? "#08E045" : "#DA1E28",
+              color: textColor,
               marginBottom: 0,
               textAlign: "center",
               marginTop: 5,
             }}
           >
-            {profileCompletion ? `${profileCompletion.toFixed(1)} %` : "0 %"}
+            {formattedPercentage}
           </h4>
         </div>
       </div>
 
-      <div className="progress-container-main">
+      <div
+        className="progress-container-main"
+        style={{ backgroundColor: trackColor }}
+      >
         <div
           className="progress-bar-sub"
           style={{
-            width: `${profileCompletion}%`,
-            backgroundColor: profileCompletion >= 70 ? "#08E045" : "#DA1E28",
+            width: `${percentage}%`,
+            backgroundColor: barColor,
           }}
         ></div>
       </div>

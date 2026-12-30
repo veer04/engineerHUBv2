@@ -10,6 +10,7 @@ import {
   controller,
   getHiringDataById,
   getUserProfileById,
+  trackHiringRedirectClick,
 } from "../../../services/APIConfig";
 import Page404 from "../../Maintenance/Page404";
 import { redirectToAuth } from "../../../features/redirectToAuth";
@@ -185,8 +186,10 @@ export default function IndividualJobNew() {
 
   const getHiringDetails = async () => {
     try {
+      const token = getAccessToken();
       const response = await axios.get(
-        `${API_URL}api/v1/hiring/${hiringId}/${getUserId()}`
+        `${API_URL}api/v1/hiring/${hiringId}/${getUserId()}`,
+        token ? { headers: { accesstoken: token } } : undefined
       );
 
       if (response.status === 200) {
@@ -234,8 +237,7 @@ export default function IndividualJobNew() {
 
   const handleIncrementClick = () => {
     if (hiring?.detailFound?._id) {
-      axios.post(`${API_URL}api/v1/hiring/click/${hiring.detailFound._id}`)
-        .catch(err => console.error("Error tracking click", err));
+      trackHiringRedirectClick(hiring.detailFound._id);
     }
   };
 

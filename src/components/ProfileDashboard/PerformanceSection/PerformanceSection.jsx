@@ -1,28 +1,142 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import "./performancesection.css";
-import { VscGraph } from "react-icons/vsc";
+import { useNavigate } from "react-router-dom";
+import { HiOutlineBriefcase } from "react-icons/hi2";
+import { FiChevronDown, FiChevronUp, FiExternalLink } from "react-icons/fi";
 import { API_URL } from "../../../services/APIUtils";
 import { getAccessToken } from "../../../features/getCookieValues";
 import PaginationCompNewSaif from "../PaginationNewCompSaif/PaginationCompNewSaif";
-import { getUserId } from "../../../features/User/UserDetails";
+
+const PREVIEW_LIMIT = 3;
+const PAGE_LIMIT = 6;
+
+const STATUS_STYLE_MAP = {
+  grey: {
+    bg: "#f1f5f9",
+    border: "#cbd5e1",
+    color: "#475569",
+    dot: "#64748b",
+  },
+  green: {
+    bg: "#ecfdf5",
+    border: "#a7f3d0",
+    color: "#047857",
+    dot: "#10b981",
+  },
+  "green-selected": {
+    bg: "#dcfce7",
+    border: "#86efac",
+    color: "#15803d",
+    dot: "#16a34a",
+  },
+  "yellow-shortlisting": {
+    bg: "#fffef2",
+    border: "#fef08a",
+    color: "#422006",
+    dot: "#eab308",
+  },
+  "yellow-shortlisted": {
+    bg: "#fefce8",
+    border: "#fde047",
+    color: "#422006",
+    dot: "#eab308",
+  },
+  "yellow-assessment": {
+    bg: "#fefae0",
+    border: "#facc15",
+    color: "#3f2c06",
+    dot: "#ca8a04",
+  },
+  "yellow-interview": {
+    bg: "#fef9c3",
+    border: "#facc15",
+    color: "#3b2704",
+    dot: "#ca8a04",
+  },
+  red: {
+    bg: "#fef2f2",
+    border: "#fecaca",
+    color: "#dc2626",
+    dot: "#ef4444",
+  },
+};
+
+function getStatusAppearance(app) {
+  if (app?.statusTone && STATUS_STYLE_MAP[app.statusTone]) {
+    return STATUS_STYLE_MAP[app.statusTone];
+  }
+  const label = String(app?.displayStatus || app?.status || "").toLowerCase();
+  if (label.includes("view")) return STATUS_STYLE_MAP.grey;
+  if (label.includes("not selected") || label.includes("reject") || label.includes("removed")) {
+    return STATUS_STYLE_MAP.red;
+  }
+  if (label.includes("interview")) return STATUS_STYLE_MAP["yellow-interview"];
+  if (label.includes("assessment")) return STATUS_STYLE_MAP["yellow-assessment"];
+  if (label.includes("shortlisted")) return STATUS_STYLE_MAP["yellow-shortlisted"];
+  if (label.includes("shortlisting") || label.includes("process") || label.includes("sort")) {
+    return STATUS_STYLE_MAP["yellow-shortlisting"];
+  }
+  return STATUS_STYLE_MAP.green;
+}
+
+function formatActivityMeta(app) {
+  const dateRaw = app?.createdAt || app?.activityDate;
+  const dateLabel = dateRaw
+    ? new Date(dateRaw).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "";
+
+  const verb =
+    app?.sourceType === "viewed"
+      ? "Viewed"
+      : app?.sourceType === "redirected"
+      ? "Redirected"
+      : "Applied";
+
+  return dateLabel ? `${verb} · ${dateLabel}` : verb;
+}
+
+function CompanyAvatar({ logo, name }) {
+  const [broken, setBroken] = useState(false);
+  const cleanName = String(name || "E").trim();
+  const initial = cleanName.charAt(0).toUpperCase();
+
+  if (logo && !broken) {
+    return (
+      <img
+        src={logo}
+        alt={cleanName}
+        className="app-company-logo"
+        onError={() => setBroken(true)}
+      />
+    );
+  }
+  return <span className="app-company-initials">{initial}</span>;
+}
 
 const PerformanceSection = () => {
-  const [showHeader, setShowHeader] = useState(false);
-  const [blurEnabled, setBlurEnabled] = useState(true);
-  const [showButton, setShowButton] = useState(true);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 520);
+  const navigate = useNavigate();
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== "undefined" ? window.innerWidth <= 768 : false
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [limit, setLimit] = useState(6);
-  const [loading, setLoading] = useState(false);
+  const [totalItems, setTotalItems] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [applicationsData, setApplicationsData] = useState({
+    applications: [],
+    summary: null,
+  });
 
-  const [performaceData, setPerformanceData] = useState([]);
-
-  const fetchRecommendationData = async () => {
+  const fetchApplications = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch(
-        `${API_URL}api/v1/userDashboard/applicationResult?page=${currentPage}&limit=${limit}`,
+        `${API_URL}api/v1/userDashboard/applicationResult?page=${currentPage}&limit=${PAGE_LIMIT}`,
         {
           method: "GET",
           headers: {
@@ -31,372 +145,299 @@ const PerformanceSection = () => {
         }
       );
 
-      const data = await response.json();
-      setPerformanceData(data.data);
-      setTotalPages(data.data.totalPage);
-      setCurrentPage(data.data.currentPage);
-      setLoading(false);
-      // console.log(data.data, "performaceData");
+      const json = await response.json();
+      if (json?.data) {
+        setApplicationsData(json.data);
+        setTotalPages(Number(json.data.totalPage || 1));
+        setCurrentPage(Number(json.data.currentPage || 1));
+        setTotalItems(Number(json.data.totalItems ?? (json.data.applications?.length || 0)));
+      }
     } catch (error) {
-      console.error("Error getting the data");
+      console.error("Error getting applications data:", error);
+    } finally {
+      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchRecommendationData();
   }, [currentPage]);
 
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 520);
-    };
+    fetchApplications();
+  }, [fetchApplications]);
 
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth <= 768);
     window.addEventListener("resize", handleResize);
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const handleViewTable = () => {
-    setShowHeader(true);
-    setBlurEnabled(false);
-    setShowButton(false);
+  const handleToggleAnalysis = () => {
+    if (isExpanded) {
+      setIsExpanded(false);
+      if (currentPage !== 1) setCurrentPage(1);
+    } else {
+      setIsExpanded(true);
+    }
   };
+
+  const handleOpenOpportunity = (hiring) => {
+    if (!hiring?._id) return;
+    const isInternship = hiring.opportunityType === "Internship";
+    navigate(
+      isInternship
+        ? `/career/internships/${hiring._id}`
+        : `/career/jobs/${hiring._id}`
+    );
+  };
+
+  const allRows = Array.isArray(applicationsData?.applications)
+    ? applicationsData.applications
+    : [];
+  const visibleRows = isExpanded ? allRows : allRows.slice(0, PREVIEW_LIMIT);
+  const summary = applicationsData?.summary || {};
+  const hasAnyItems = allRows.length > 0;
+  const shouldShowAnalysisToggle = allRows.length > 1 || totalItems > PREVIEW_LIMIT;
+
   return (
-    <div className="performance-section-main-div">
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <VscGraph size={18} />
-          <h3
-            style={{
-              fontSize: 16,
-              fontWeight: 700,
-              lineHeight: "24px",
-              color: "#002B36",
-              marginBottom: 0,
-            }}
-          >
-            Your Performance
-          </h3>
+    <section className="performance-section-main-div">
+      <div className="apps-header-row">
+        <div className="apps-title-group">
+          <span className="apps-title-icon" aria-hidden="true">
+            <HiOutlineBriefcase size={17} />
+          </span>
+          <h3 className="apps-heading">Your Applications</h3>
         </div>
 
-        {performaceData?.counts?.length > 0 && (
-          <div>
-            {showHeader && (
-              <button
-                onClick={() => {
-                  setShowHeader(false);
-                  setBlurEnabled(true);
-                  setShowButton(true);
-                }}
-                style={{
-                  fontSize: 12,
-                  fontWeight: 400,
-                  lineHeight: "16px",
-                  color: "white",
-                  padding: "4px 8px",
-                  borderRadius: 5,
-                  background: "#547178",
-                  border: 0,
-                  cursor: "pointer",
-                }}
-              >
-                {showHeader && "Close Analytics"}
-              </button>
-            )}
-          </div>
+        {totalItems > 0 && (
+          <span className="apps-total-pill">{totalItems} tracked</span>
         )}
       </div>
-      <div className="analytics-boxes-div">
-        <div
-          className="analytics-box-1"
-          style={{
-            backgroundColor:
-              performaceData?.performance === "Poor" ? "#ffe5e5" : "#f3f9f9",
-          }}
-        >
-          <h3
-            style={{
-              fontSize: 20,
-              fontWeight: 700,
-              lineHeight: "24px",
-              color:
-                performaceData?.performance === "Poor" ? "#FF0000" : "#2CC546",
 
-              marginBottom: 0,
-            }}
-          >
-            {performaceData?.performance || "Poor"}
-          </h3>
-
-          <h3
-            style={{
-              fontSize: 12,
-              fontWeight: 400,
-              lineHeight: "16px",
-              color: "#002B36",
-              marginBottom: 0,
-            }}
-          >
-            Your job profile score
-          </h3>
-        </div>
-
-        <div className="analytics-box-2">
-          {performaceData &&
-          performaceData.counts &&
-          performaceData.counts.length > 0 ? (
-            <div>
-              <h3
-                style={{
-                  fontSize: 20,
-                  fontWeight: 700,
-                  lineHeight: "24px",
-                  color: "#002B36",
-                  marginBottom: 0,
-                }}
-              >
-                {performaceData.counts.reduce(
-                  (acc, count) => acc + (count.total || 0),
-                  0
-                )}
-              </h3>
-            </div>
-          ) : (
-            <h3
-              style={{
-                fontSize: 20,
-                fontWeight: 700,
-                lineHeight: "24px",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              0
-            </h3>
-          )}
-
-          <h3
-            style={{
-              fontSize: 12,
-              fontWeight: 400,
-              lineHeight: "16px",
-              color: "#486D76",
-              marginBottom: 0,
-            }}
-          >
-            Opportunity Applied
-          </h3>
-        </div>
-
-        <div className="analytics-box-3">
-          <div style={{ display: "flex", gap: 4 }}>
-            <h3
-              style={{
-                fontSize: 20,
-                fontWeight: 700,
-                lineHeight: "24px",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              {performaceData?.counts?.find(
-                (item) => item._id === "Shortlisted"
-              )?.total || 0}
-            </h3>
-          </div>
-
-          <h3
-            style={{
-              fontSize: 12,
-              fontWeight: 400,
-              lineHeight: "16px",
-              color: "#486D76",
-              marginBottom: 0,
-            }}
-          >
-            Shortlisted
-          </h3>
-        </div>
-
-        <div className="analytics-box-3">
-          <div style={{ display: "flex", gap: 4 }}>
-            <h3
-              style={{
-                fontSize: 20,
-                fontWeight: 700,
-                lineHeight: "24px",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              {performaceData?.counts?.find((item) => item._id === "Rejected")
-                ?.total || 0}
-            </h3>
-          </div>
-
-          <h3
-            style={{
-              fontSize: 12,
-              fontWeight: 400,
-              lineHeight: "16px",
-              color: "#486D76",
-              marginBottom: 0,
-            }}
-          >
-            Rejected
-          </h3>
-        </div>
-      </div>
-      {/* //table div */}
+      {/* Summary stats shown on Desktop only (hidden on Mobile per design spec; never shows job profile score) */}
       {!isMobile && (
-        <div style={{ marginTop: 15, paddingBottom: 20, position: "relative" }}>
-          <table
-            cellPadding="10"
-            cellSpacing="0"
-            style={{ borderCollapse: "collapse", width: "100%" }}
+        <div className="apps-summary-grid">
+          <div className="apps-summary-card apps-summary-card--green">
+            <span className="apps-summary-value">
+              {summary.appliedOrRedirected ?? 0}
+            </span>
+            <span className="apps-summary-label">Applied &amp; Redirected</span>
+          </div>
+
+          <div className="apps-summary-card apps-summary-card--yellow">
+            <span className="apps-summary-value">
+              {summary.inProgress ?? 0}
+            </span>
+            <span className="apps-summary-label">Shortlisted &amp; Rounds</span>
+          </div>
+
+          <div className="apps-summary-card apps-summary-card--grey">
+            <span className="apps-summary-value">{summary.viewed ?? 0}</span>
+            <span className="apps-summary-label">Viewed Opportunities</span>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      {loading && allRows.length === 0 ? (
+        <div className="apps-loading-box" aria-busy="true">
+          <div className="apps-skeleton-row" />
+          <div className="apps-skeleton-row" />
+          <div className="apps-skeleton-row" />
+        </div>
+      ) : !hasAnyItems ? (
+        <div className="apps-empty-state">
+          <p className="apps-empty-text">
+            You haven&apos;t viewed or applied to any jobs yet.
+          </p>
+          <button
+            type="button"
+            className="apps-browse-capsule"
+            onClick={() => navigate("/career/jobs")}
           >
-            {showHeader && (
-              <thead style={{ background: "#d0e6e6" }}>
-                <tr
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 400,
-                    lineHeight: "20px",
-                    color: "#1D2433",
-                  }}
-                >
-                  <th>Sr.No</th>
-                  <th style={{ width: "140px" }}>Company Name</th>
-                  <th>Job Title</th>
-                  <th>Status</th>
-                  <th style={{ width: "210px" }}>Shortlisted/Rejected</th>
-                </tr>
-              </thead>
+            Browse Opportunities <FiExternalLink size={13} />
+          </button>
+        </div>
+      ) : (
+        <div className="apps-content-wrap">
+          <div
+            className={`apps-list-viewport ${
+              !isExpanded && shouldShowAnalysisToggle ? "is-collapsed-fade" : ""
+            }`}
+          >
+            {loading && (
+              <div className="apps-refreshing-overlay">
+                <span className="apps-mini-spinner" />
+              </div>
             )}
 
-            {loading ? (
-              <div className="loader-new-saif">
-                <div></div>
-                <div></div>
-                <div></div>
-                <div></div>
-                <div></div>
+            {!isMobile ? (
+              <div className="apps-table-scroll">
+                <table className="apps-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Company</th>
+                      <th>Role</th>
+                      <th>Activity</th>
+                      <th className="apps-col-status">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRows.map((app, index) => {
+                      const hiring = app?.hiringId || {};
+                      const organisationName = hiring.organisationName || "Company";
+                      const opportunityName = hiring.opportunityName || "Role";
+                      const statusLabel = app.displayStatus || app.status || "Applied";
+                      const pillStyle = getStatusAppearance(app);
+                      const rowNum =
+                        (isExpanded ? (currentPage - 1) * PAGE_LIMIT : 0) + index + 1;
+
+                      return (
+                        <tr
+                          key={`${app._id || index}-${hiring._id || index}`}
+                          className="apps-table-row"
+                          onClick={() => handleOpenOpportunity(hiring)}
+                        >
+                          <td className="apps-cell-index">{rowNum}</td>
+                          <td>
+                            <div className="apps-company-cell">
+                              <CompanyAvatar
+                                logo={hiring.organisationLogo}
+                                name={organisationName}
+                              />
+                              <span className="apps-company-name">
+                                {organisationName}
+                              </span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="apps-role-name">{opportunityName}</span>
+                          </td>
+                          <td className="apps-cell-date">
+                            {formatActivityMeta(app)}
+                          </td>
+                          <td className="apps-col-status">
+                            <span
+                              className="apps-status-badge"
+                              style={{
+                                backgroundColor: pillStyle.bg,
+                                borderColor: pillStyle.border,
+                                color: pillStyle.color,
+                              }}
+                            >
+                              <span
+                                className="apps-status-dot"
+                                style={{ backgroundColor: pillStyle.dot }}
+                              />
+                              <span>{statusLabel}</span>
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             ) : (
-              <tbody>
-                {performaceData &&
-                  performaceData?.applications?.map((app, index) => {
-                    const { hiringId, status, createdAt, _id } = app;
-                    const organisationName =
-                      hiringId?.organisationName || "N/A";
-                    const opportunityName = hiringId?.opportunityName || "N/A";
+              <div className="apps-mobile-list">
+                {visibleRows.map((app, index) => {
+                  const hiring = app?.hiringId || {};
+                  const organisationName = hiring.organisationName || "Company";
+                  const opportunityName = hiring.opportunityName || "Role";
+                  const statusLabel = app.displayStatus || app.status || "Applied";
+                  const pillStyle = getStatusAppearance(app);
 
-                    return (
-                      <tr
-                        key={app._id}
-                        style={{
-                          position: "relative",
-                          fontSize: 12,
-                          fontWeight: 400,
-                          lineHeight: "16px",
-                          color: "#1D2433",
-                          borderBottom: "1px solid #e8e8e8",
-                          overflow: "hidden",
-                        }}
-                      >
-                        {/* Gradient Layer */}
-                        {blurEnabled && (
-                          <div
-                            style={{
-                              position: "absolute",
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              background:
-                                "linear-gradient(180deg, rgba(61, 61, 61, 0.6), rgba(255, 255, 255, 0.6))",
-                              mixBlendMode: "screen",
-                              pointerEvents: "none",
-                              zIndex: 0,
-                            }}
-                          ></div>
-                        )}
+                  return (
+                    <div
+                      key={`${app._id || index}-${hiring._id || index}`}
+                      className="apps-mobile-card"
+                      onClick={() => handleOpenOpportunity(hiring)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleOpenOpportunity(hiring);
+                        }
+                      }}
+                    >
+                      <div className="apps-mobile-card-top">
+                        <div className="apps-mobile-card-left">
+                          <CompanyAvatar
+                            logo={hiring.organisationLogo}
+                            name={organisationName}
+                          />
+                          <div className="apps-mobile-titles">
+                            <div className="apps-mobile-role">{opportunityName}</div>
+                            <div className="apps-mobile-company">
+                              {organisationName}
+                            </div>
+                          </div>
+                        </div>
 
-                        {/* Table Data new table data*/}
-                        <td>{index + 1}</td>
-
-                        <td>{organisationName}</td>
-                        <td>{opportunityName}</td>
-                        <td style={{ width: "180px" }}>{`Applied On ${new Date(
-                          createdAt
-                        ).toLocaleDateString()}`}</td>
-                        <td
+                        <span
+                          className="apps-status-badge"
                           style={{
-                            textAlign: "center",
-                            background:
-                              status === "Shortlisted"
-                                ? "#ebfbee"
-                                : status === "Uncategorized"
-                                ? "#FFFF8F"
-                                : "#ffe5e5",
-                            color:
-                              status === "Shortlisted"
-                                ? "#6cc985"
-                                : status === "Uncategorized"
-                                ? "#FF0000"
-                                : "#FF0000",
-                            width: "210px",
-                            zIndex: 1,
+                            backgroundColor: pillStyle.bg,
+                            borderColor: pillStyle.border,
+                            color: pillStyle.color,
                           }}
                         >
-                          {status}
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
+                          <span
+                            className="apps-status-dot"
+                            style={{ backgroundColor: pillStyle.dot }}
+                          />
+                          <span>{statusLabel}</span>
+                        </span>
+                      </div>
+
+                      <div className="apps-mobile-card-meta">
+                        {formatActivityMeta(app)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
-          </table>
-          {performaceData?.counts?.length > 0 && !loading && (
+
+            {!isExpanded && shouldShowAnalysisToggle && (
+              <div className="apps-fade-overlay" aria-hidden="true" />
+            )}
+          </div>
+
+          {shouldShowAnalysisToggle && (
             <div
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, 10%)",
-              }}
+              className={`apps-analysis-footer ${
+                !isExpanded ? "is-floating-over-fade" : ""
+              }`}
             >
-              {showButton && (
-                <button
-                  onClick={handleViewTable}
-                  style={{
-                    borderRadius: 10,
-                    background: "#138382",
-                    padding: "6px 16px",
-                    border: 0,
-                    color: "white",
-                    fontSize: 14,
-                    fontWeight: 400,
-                    lineHeight: "20px",
-                  }}
-                >
-                  View Analysis
-                </button>
-              )}
+              <button
+                type="button"
+                className={`apps-analysis-capsule-btn ${
+                  isExpanded ? "is-open" : ""
+                }`}
+                onClick={handleToggleAnalysis}
+              >
+                <span>{isExpanded ? "Close Analysis" : "View Analysis"}</span>
+                {isExpanded ? (
+                  <FiChevronUp size={15} />
+                ) : (
+                  <FiChevronDown size={15} />
+                )}
+              </button>
+            </div>
+          )}
+
+          {isExpanded && totalPages > 1 && (
+            <div className="apps-pagination-wrap">
+              <PaginationCompNewSaif
+                pages={totalPages}
+                currentPage={currentPage}
+                setCurrentPage={setCurrentPage}
+              />
             </div>
           )}
         </div>
       )}
-      <div className="pagination-mobile">
-        <PaginationCompNewSaif
-          pages={totalPages}
-          currentPage={currentPage}
-          setCurrentPage={setCurrentPage}
-        />
-      </div>
-    </div>
+    </section>
   );
 };
 

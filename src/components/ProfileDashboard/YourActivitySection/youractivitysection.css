@@ -1,126 +1,308 @@
 .your-activity-section-main {
   width: 100%;
-  height: auto;
-  padding: 16px;
-  border-radius: 10px;
-  background-color: white;
-  box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.08);
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
-.your-activity-section-main .grid-activity-section {
-  margin-top: 20px;
-  gap: 10px;
+.activity-header-row {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  /* align-content: flex-start; */
-}
-
-.your-activity-section-main .grid-post-card-activity-empty {
-  margin-top: 20px;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 10px;
-  overflow: auto;
-  scroll-behavior: smooth;
-}
-
-.your-activity-section-main .grid-post-card-activity-empty::-webkit-scrollbar {
-  height: 0px;
-}
-
-.your-activity-section-main .grid-job-card-activity {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  overflow: auto;
-  scroll-behavior: smooth;
-}
-
-.your-activity-section-main .grid-job-card-activity::-webkit-scrollbar {
-  height: 0;
-}
-
-@media screen and (max-width: 520px) {
-  .your-activity-section-main .grid-activity-section {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    margin-top: 20px;
-  }
-
-  .your-activity-section-main .grid-job-card-activity {
-    display: grid;
-    grid-template-columns: repeat(1, 1fr);
-    gap: 10px;
-    /* overflow: auto;
-    scroll-behavior: smooth; */
-  }
-}
-
-.carousel-wrapper {
-  position: relative;
-}
-
-.carousel-grid {
-  display: grid;
-  grid-template-rows: repeat(2, auto);
-  grid-auto-flow: column;
-  grid-auto-columns: 310px;
+  flex-wrap: wrap;
   gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.activity-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.activity-title-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  color: #0f766e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.activity-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.activity-tabs-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
   overflow-x: auto;
-  scroll-behavior: smooth;
-  padding-bottom: 6px;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-.carousel-grid::-webkit-scrollbar {
+.activity-tabs-strip::-webkit-scrollbar {
   display: none;
 }
 
-.your-activity-section-main .carousel-btn {
+.activity-tab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 15px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.activity-tab-pill:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.activity-tab-pill.is-active {
+  background: linear-gradient(135deg, #138382 0%, #0f766e 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(19, 131, 130, 0.24);
+}
+
+.activity-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.07);
+  color: #334155;
+}
+
+.activity-tab-pill.is-active .activity-tab-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.activity-panel-body {
+  margin-top: 18px;
+  width: 100%;
+}
+
+/* Jobs & Internships Responsive Slider */
+.activity-slider-shell {
+  position: relative;
+  width: 100%;
+}
+
+.activity-slider-track.carousel-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(270px, 290px);
+  gap: 14px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 10px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.activity-slider-track.carousel-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.activity-slider-track.carousel-grid > * {
+  scroll-snap-align: start;
+}
+
+.activity-slider-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  background: #014051;
-  border: 1.5px solid #014051;
-  color: white;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  z-index: 10;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  transition: background 0.15s ease;
+  z-index: 8;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-.your-activity-section-main .carousel-btn:hover {
-  background: #025368;
+.activity-slider-arrow:hover {
+  background: #138382;
+  border-color: #138382;
+  color: #ffffff;
+  transform: translateY(-50%) scale(1.06);
 }
 
-.your-activity-section-main .carousel-btn.left {
-  left: -18px;
+.activity-slider-arrow.left {
+  left: -6px;
 }
 
-.your-activity-section-main .carousel-btn.right {
-  right: -18px;
+.activity-slider-arrow.right {
+  right: -6px;
 }
 
-@media screen and (max-width: 900px) {
-  .carousel-grid {
-    grid-template-rows: repeat(1, auto);
-    grid-auto-columns: 280px;
+.activity-slider-mobile-bar {
+  display: none;
+}
+
+@media screen and (max-width: 768px) {
+  .your-activity-section-main {
+    padding: 16px 14px;
+    border-radius: 14px;
   }
 
-  .your-activity-section-main .carousel-btn.left {
-    left: 0;
+  .activity-header-row {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
   }
 
-  .your-activity-section-main .carousel-btn.right {
-    right: 0;
+  .activity-title-group {
+    flex-shrink: 0;
+  }
+
+  .activity-tabs-strip {
+    width: auto;
+    max-width: 64%;
+    justify-content: flex-end;
+  }
+
+  .activity-header-row.has-multiple-tabs {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .activity-header-row.has-multiple-tabs .activity-tabs-strip {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .activity-tab-pill {
+    padding: 5px 13px;
+    font-size: 12.5px;
+  }
+
+  .activity-slider-arrow {
+    display: none;
+  }
+
+  .activity-slider-track.carousel-grid {
+    grid-auto-columns: 88%;
+    gap: 12px;
+  }
+
+  .activity-slider-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 6px 8px;
+    border-radius: 9999px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+
+  .activity-mobile-nav-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+
+  .activity-mobile-nav-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .activity-mobile-nav-btn:not(:disabled):active {
+    background: #138382;
+    border-color: #138382;
+    color: #ffffff;
+  }
+
+  .activity-slider-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .activity-slider-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border-radius: 9999px;
+    border: none;
+    background: #cbd5e1;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .activity-slider-dot.is-active {
+    width: 20px;
+    background: #138382;
+  }
+
+  .activity-slider-counter {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    margin-left: 4px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .activity-slider-track.carousel-grid {
+    grid-auto-columns: 92%;
   }
 }

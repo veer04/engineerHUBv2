@@ -23,7 +23,7 @@ const AddProjectsEdit = ({ profileData, setProfileData }) => {
         data={selectedProject}
         setProfileData={setProfileData}
       />
-      <div className="add-projects-main-div">
+      <div className="add-projects-main-div" id="add-projects">
         <div className="add-headline-sub-div">
           <div className="add-headlline-sub-left">
             <h3

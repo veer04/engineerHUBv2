@@ -1188,11 +1188,40 @@ export const getHiringData = (setHiring) => {
     });
 };
 
+export const trackHiringRedirectClick = (hiringId) => {
+  if (!hiringId) return Promise.resolve();
+  const token = getAccessToken();
+  const userId = getUserId();
+  const url = `${API_URL}api/v1/hiring/click/${hiringId}`;
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token ? { accesstoken: token } : {}),
+  };
+  const body = JSON.stringify(userId ? { userId } : {});
+
+  if (typeof fetch === "function") {
+    return fetch(url, {
+      method: "POST",
+      headers,
+      body,
+      keepalive: true,
+    }).catch((err) => console.error("Error tracking click", err));
+  }
+
+  return axios
+    .post(url, userId ? { userId } : {}, token ? { headers: { accesstoken: token } } : undefined)
+    .catch((err) => console.error("Error tracking click", err));
+};
+
 export const getHiringDataById = (setHiring, hiringId) => {
-  let userId = getUserId();
+  const userId = getUserId();
+  const token = getAccessToken();
   const controller = new AbortController();
   axios
-    .get(`${API_URL}api/v1/hiring/${hiringId}/${userId}`)
+    .get(`${API_URL}api/v1/hiring/${hiringId}/${userId}`, {
+      headers: token ? { accesstoken: token } : undefined,
+      signal: controller.signal,
+    })
     .then((res) => {
       const data = res.data.data;
       setHiring(data);

@@ -14,7 +14,9 @@ import AddCertifications from "./AddCertifications/AddCertifications";
 import SuccessfullyUpdatedModal from "./ModalUpdatedAndDeleted/SuccessfullyUpdatedModal";
 import DeleteModal from "./ModalUpdatedAndDeleted/DeleteModal";
 import DeleteModalOK from "./ModalUpdatedAndDeleted/DeleteModalOk";
-import { getUserId } from "../../../features/User/UserDetails";
+import { Navigate, useLocation, useParams } from "react-router-dom";
+import { getUserId, isUserLoggedIn } from "../../../features/User/UserDetails";
+import { buildLoginRedirectTarget } from "../ProfileEntryRedirect";
 import axios from "axios";
 import { API_URL } from "../../../services/APIUtils";
 import AddSkill from "./AddSkill/AddSkill";
@@ -25,7 +27,7 @@ import {
   getUserProfileByIdPrivate,
 } from "../../../services/APIConfig";
 
-const ProfileDashboardEdit = () => {
+const ProfileDashboardEditContent = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isModalDeleteOpen, setIsModalDeleteOpen] = useState(false);
   const [isOkModalDeleteOpen, setIsOkModalDeleteOpen] = useState(false);
@@ -52,6 +54,7 @@ const ProfileDashboardEdit = () => {
 
   const [profileData, setProfileData] = useState(null);
   const [privateDashboardData, setPrivateDashboardData] = useState(null);
+  const [completionLoading, setCompletionLoading] = useState(true);
   const [fetchResponse, setFetchResponse] = useState({});
 
   function fetchData() {
@@ -125,6 +128,8 @@ const ProfileDashboardEdit = () => {
         "Error fetching Public data:",
         error.response || error.message
       );
+    } finally {
+      setCompletionLoading(false);
     }
   };
 
@@ -157,6 +162,7 @@ const ProfileDashboardEdit = () => {
 
           <ProfileCompletionEditSection
             privateDashboardData={privateDashboardData}
+            isLoading={completionLoading}
           />
         </div>
         <div className="profile-dashboard-edit-right-div">
@@ -209,6 +215,33 @@ const ProfileDashboardEdit = () => {
       </main>
     </>
   );
+};
+
+const ProfileDashboardEdit = () => {
+  const location = useLocation();
+  const { userId: routeUserId } = useParams();
+  const currentUserId = getUserId();
+  const loggedIn = isUserLoggedIn() && Boolean(currentUserId);
+
+  if (!loggedIn) {
+    const target = `${location.pathname}${location.search}${location.hash}`;
+    try {
+      sessionStorage.setItem("redirectToAuth", "true");
+      sessionStorage.setItem("redirectToAuthLink", target);
+    } catch (_e) {}
+    return <Navigate to={buildLoginRedirectTarget(target)} replace />;
+  }
+
+  if (routeUserId && String(routeUserId) !== String(currentUserId)) {
+    return (
+      <Navigate
+        to={`/profile/user/${currentUserId}/edit-profile${location.hash || ""}`}
+        replace
+      />
+    );
+  }
+
+  return <ProfileDashboardEditContent />;
 };
 
 export default ProfileDashboardEdit;
