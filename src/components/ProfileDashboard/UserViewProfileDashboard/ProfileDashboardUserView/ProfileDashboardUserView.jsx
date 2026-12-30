@@ -72,6 +72,11 @@ const ProfileDashboardUserView = () => {
   };
 
   useEffect(() => {
+    setDashboardAdminData(null);
+    setStreakData([]);
+    setJobData([]);
+    setInternshipData([]);
+    setPostData([]);
     getPublicDashboardData();
   }, [userId]); // Run only when userId changes
 
@@ -88,8 +93,10 @@ const ProfileDashboardUserView = () => {
 
     if (userId) {
       getActivityData(userId, "streak");
-      getActivityData(userId, "job");
-      getActivityData(userId, "internship");
+      if (DashboardAdminData?.role === "Alumni") {
+        getActivityData(userId, "job");
+        getActivityData(userId, "internship");
+      }
       getActivityData(userId, "post");
     }
   }, [DashboardAdminData, userId]); // Runs only when `DashboardAdminData` or `userId` changes
@@ -293,6 +300,7 @@ const ProfileDashboardUserView = () => {
               postData={postData}
               isUserView={true}
               userId={userId}
+              profileRole={DashboardAdminData?.role}
             />
           </div>
 

@@ -30,6 +30,9 @@
 
   .profile-dashboard-edit-start-div .profile-dashboard-edit-left-div {
     width: 100%;
+    height: auto;
+    position: static;
+    top: auto;
   }
 
   .profile-dashboard-edit-start-div .profile-dashboard-edit-right-div {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { IconButton } from "@mui/material";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { useSignIn } from "react-auth-kit";
@@ -18,8 +18,26 @@ import { API_URL, API_URLT, FRONTEND_URL } from "../../../services/APIUtils";
 import FormInputDropdown from "../../../components/FormInputs/FormInputDropdown";
 import { SEO } from "../../../components/SEO/SEO.jsx";
 
+const sanitizeRedirectPath = (raw = "") => {
+  const val = String(raw || "").trim();
+  if (val.startsWith("/") && !val.startsWith("//")) return val;
+  return "";
+};
+
 const Register = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryRedirect = sanitizeRedirectPath(
+    new URLSearchParams(location.search || "").get("redirect")
+  );
+
+  useEffect(() => {
+    if (queryRedirect) {
+      sessionStorage.setItem("redirectToAuth", "true");
+      sessionStorage.setItem("redirectToAuthLink", queryRedirect);
+    }
+  }, [queryRedirect]);
+
   if (Cookies.get("name")) {
     let path = "";
     if (Cookies.get("role") === "User") {
@@ -31,11 +49,18 @@ const Register = () => {
     } else if (Cookies.get("role") === "Organization") {
       path = "organization";
     }
-    if (sessionStorage.getItem("redirectToAuth") === "true") {
+    const pendingTarget =
+      queryRedirect ||
+      (sessionStorage.getItem("redirectToAuth") === "true"
+        ? sanitizeRedirectPath(sessionStorage.getItem("redirectToAuthLink"))
+        : "");
+    if (pendingTarget) {
       sessionStorage.removeItem("redirectToAuth");
-      navigate(sessionStorage.getItem("redirectToAuthLink"));
       sessionStorage.removeItem("redirectToAuthLink");
-    } else window.location.href = `/profile/${path}/${Cookies.get("_id")}`;
+      window.location.href = pendingTarget;
+    } else {
+      window.location.href = `/profile/${path}/${Cookies.get("_id")}`;
+    }
     return;
   }
 
@@ -189,12 +214,14 @@ const Register = () => {
             response.status === 204
           ) {
             setLoading(false);
-            if (sessionStorage.getItem("redirectToAuth") === "true") {
-              sessionStorage.removeItem("redirectToAuth");
-              navigate(sessionStorage.getItem("redirectToAuthLink"));
-              sessionStorage.removeItem("redirectToAuthLink");
-            } else navigate("/");
-            window.location.reload(true);
+            const postLoginTarget =
+              queryRedirect ||
+              (sessionStorage.getItem("redirectToAuth") === "true"
+                ? sanitizeRedirectPath(sessionStorage.getItem("redirectToAuthLink"))
+                : "");
+            sessionStorage.removeItem("redirectToAuth");
+            sessionStorage.removeItem("redirectToAuthLink");
+            window.location.href = postLoginTarget || "/";
           }
         })
         .catch((error) => {

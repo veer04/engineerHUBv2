@@ -7,12 +7,78 @@ import {
   isUserLoggedIn,
   getAccessToken,
   getUserFullName,
+  getUserId,
 } from "../../features/User/UserDetails";
 import engineerhubMascot from "./engineerhub-mascot.webp";
 import "./NewYearCelebrationModal.css";
 
 const POPUP_DELAY_MS = 7000; // 7s active browsing (within 5–10s window)
-const SESSION_KEY = "ehub_newyear_popup_dismissed_v1";
+const DAILY_STORAGE_KEY = "ehub_newyear_popup_seen_date_v2";
+const DAILY_COOKIE_KEY = "ehub_ny_seen_date";
+
+function getLocalDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function readSeenCookie(todayKey) {
+  if (typeof document === "undefined") return false;
+  try {
+    const match = document.cookie.match(
+      new RegExp(`(?:^|;\\s*)${DAILY_COOKIE_KEY}=([^;]*)`)
+    );
+    return match ? decodeURIComponent(match[1]) === todayKey : false;
+  } catch (_e) {
+    return false;
+  }
+}
+
+function hasSeenPopupToday(todayKey, userId = "") {
+  try {
+    if (typeof localStorage !== "undefined") {
+      if (localStorage.getItem(DAILY_STORAGE_KEY) === todayKey) return true;
+      if (
+        userId &&
+        localStorage.getItem(`${DAILY_STORAGE_KEY}_${userId}`) === todayKey
+      ) {
+        return true;
+      }
+    }
+  } catch (_e) {}
+  return readSeenCookie(todayKey);
+}
+
+function markPopupSeenToday(todayKey, userId = "") {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(DAILY_STORAGE_KEY, todayKey);
+      if (userId) {
+        localStorage.setItem(`${DAILY_STORAGE_KEY}_${userId}`, todayKey);
+      }
+    }
+  } catch (_e) {}
+  if (typeof document !== "undefined") {
+    try {
+      document.cookie = `${DAILY_COOKIE_KEY}=${encodeURIComponent(
+        todayKey
+      )}; path=/; max-age=172800; SameSite=Lax`;
+    } catch (_e) {}
+  }
+}
+
+function syncPopupSeenToServer(todayKey) {
+  const token = getAccessToken();
+  if (!token) return;
+  axios
+    .post(
+      `${API_URL}api/v1/new-year-popup-seen`,
+      { date: todayKey },
+      { headers: { accesstoken: token }, timeout: 2500 }
+    )
+    .catch(() => {});
+}
 
 const FIREWORK_COLORS = [
   "#138382",
@@ -86,12 +152,19 @@ export default function NewYearCelebrationModal() {
   const [userName, setUserName] = useState("");
   const [hasWished, setHasWished] = useState(false);
   const [mascotPopped, setMascotPopped] = useState(false);
+  const [serverCheck, setServerCheck] = useState({
+    status: "idle",
+    userId: "",
+    date: "",
+  });
 
   const accumulatedMsRef = useRef(0);
   const tickStartRef = useRef(null);
   const timeoutRef = useRef(null);
   const closeAfterWishRef = useRef(null);
   const finaleTimersRef = useRef([]);
+  const lastCheckKeyRef = useRef("");
+  const mountedRef = useRef(true);
 
   const canvasRef = useRef(null);
   const rocketsRef = useRef([]);
@@ -101,12 +174,24 @@ export default function NewYearCelebrationModal() {
 
   const excluded = isExcludedRoute(location.pathname);
 
-  // Resolve logged-in user's name directly from DB (with instant cookie/JWT fallback)
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  // Resolve logged-in user's name and daily popup status directly from DB
   useEffect(() => {
     if (!isUserLoggedIn()) {
+      lastCheckKeyRef.current = "";
       setUserName("");
+      setServerCheck({ status: "idle", userId: "", date: "" });
       return undefined;
     }
+
+    const currentUserId = String(getUserId() || "");
+    const todayKey = getLocalDateKey();
 
     let fallbackName = getUserFullName();
     if (!fallbackName) {
@@ -122,35 +207,95 @@ export default function NewYearCelebrationModal() {
       setUserName(formatFirstName(fallbackName));
     }
 
-    let cancelled = false;
-    const token = getAccessToken();
-    if (token) {
-      axios
-        .get(`${API_URL}api/v1/user-display-name`, {
-          headers: { accesstoken: token },
-        })
-        .then((res) => {
-          if (cancelled) return;
-          const dbName = res.data?.data?.firstName || res.data?.data?.name || "";
-          if (dbName) {
-            setUserName(formatFirstName(dbName));
-          }
-        })
-        .catch(() => {});
+    const fetchKey = `${currentUserId}_${todayKey}`;
+    if (lastCheckKeyRef.current === fetchKey) {
+      return undefined;
     }
 
-    return () => {
-      cancelled = true;
-    };
+    const token = getAccessToken();
+    if (!token) {
+      lastCheckKeyRef.current = fetchKey;
+      setServerCheck({
+        status: "unseen",
+        userId: currentUserId,
+        date: todayKey,
+      });
+      return undefined;
+    }
+
+    lastCheckKeyRef.current = fetchKey;
+    setServerCheck({
+      status: "pending",
+      userId: currentUserId,
+      date: todayKey,
+    });
+
+    axios
+      .get(`${API_URL}api/v1/user-display-name`, {
+        params: { date: todayKey },
+        headers: { accesstoken: token },
+        timeout: 2500,
+      })
+      .then((res) => {
+        if (!mountedRef.current || lastCheckKeyRef.current !== fetchKey) return;
+        const payload = res.data?.data || {};
+        const dbName = payload.firstName || payload.name || "";
+        if (dbName) {
+          setUserName(formatFirstName(dbName));
+        }
+
+        if (payload.newYearPopupSeenToday) {
+          markPopupSeenToday(todayKey, currentUserId);
+          setServerCheck({
+            status: "seen",
+            userId: currentUserId,
+            date: todayKey,
+          });
+          setIsOpen(false);
+        } else if (hasSeenPopupToday(todayKey, currentUserId)) {
+          // User already viewed it on this browser: sync account state in DB
+          syncPopupSeenToServer(todayKey);
+          setServerCheck({
+            status: "seen",
+            userId: currentUserId,
+            date: todayKey,
+          });
+        } else {
+          setServerCheck({
+            status: "unseen",
+            userId: currentUserId,
+            date: todayKey,
+          });
+        }
+      })
+      .catch(() => {
+        if (!mountedRef.current || lastCheckKeyRef.current !== fetchKey) return;
+        setServerCheck({
+          status: hasSeenPopupToday(todayKey, currentUserId)
+            ? "seen"
+            : "unseen",
+          userId: currentUserId,
+          date: todayKey,
+        });
+      });
+
+    return undefined;
   }, [location.pathname]);
 
-  // 7s cumulative active browsing timer on eligible routes
+  // 7s cumulative active browsing timer on eligible routes (at most once per day)
   useEffect(() => {
-    const alreadySeen =
-      typeof sessionStorage !== "undefined" &&
-      sessionStorage.getItem(SESSION_KEY) === "true";
+    const loggedIn = isUserLoggedIn();
+    const currentUserId = loggedIn ? String(getUserId() || "") : "";
+    const todayKey = getLocalDateKey();
 
-    if (alreadySeen || isOpen || excluded) {
+    const seenLocally = hasSeenPopupToday(todayKey, currentUserId);
+    const seenOnServer =
+      loggedIn &&
+      serverCheck.status === "seen" &&
+      serverCheck.userId === currentUserId &&
+      serverCheck.date === todayKey;
+
+    if (seenLocally || seenOnServer || isOpen || excluded) {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
@@ -162,18 +307,47 @@ export default function NewYearCelebrationModal() {
       return undefined;
     }
 
+    const triggerOpen = () => {
+      const activeLoggedIn = isUserLoggedIn();
+      const activeUserId = activeLoggedIn ? String(getUserId() || "") : "";
+      const openDate = getLocalDateKey();
+
+      if (hasSeenPopupToday(openDate, activeUserId)) return;
+
+      // Wait briefly if the logged-in server status check is still pending
+      if (
+        activeLoggedIn &&
+        serverCheck.userId === activeUserId &&
+        serverCheck.date === openDate &&
+        serverCheck.status === "pending"
+      ) {
+        return;
+      }
+
+      markPopupSeenToday(openDate, activeUserId);
+      if (activeLoggedIn) {
+        syncPopupSeenToServer(openDate);
+        setServerCheck({
+          status: "seen",
+          userId: activeUserId,
+          date: openDate,
+        });
+      }
+      setIsOpen(true);
+    };
+
     const scheduleRemaining = () => {
       if (document.visibilityState === "hidden") return;
       const remaining = Math.max(0, POPUP_DELAY_MS - accumulatedMsRef.current);
       if (remaining === 0) {
-        setIsOpen(true);
+        triggerOpen();
         return;
       }
       tickStartRef.current = Date.now();
       timeoutRef.current = setTimeout(() => {
         accumulatedMsRef.current = POPUP_DELAY_MS;
         tickStartRef.current = null;
-        setIsOpen(true);
+        triggerOpen();
       }, remaining);
     };
 
@@ -200,7 +374,13 @@ export default function NewYearCelebrationModal() {
       pauseTimer();
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [excluded, isOpen]);
+  }, [
+    excluded,
+    isOpen,
+    serverCheck.status,
+    serverCheck.userId,
+    serverCheck.date,
+  ]);
 
   // Launch ascending rocket that explodes into firework cracker petals
   const launchSkyRocket = useCallback((xRatio, targetYRatio) => {
@@ -418,9 +598,13 @@ export default function NewYearCelebrationModal() {
     finaleTimersRef.current = [];
 
     setIsClosing(true);
-    try {
-      sessionStorage.setItem(SESSION_KEY, "true");
-    } catch (_e) {}
+    const activeLoggedIn = isUserLoggedIn();
+    const activeUserId = activeLoggedIn ? String(getUserId() || "") : "";
+    const todayKey = getLocalDateKey();
+    markPopupSeenToday(todayKey, activeUserId);
+    if (activeLoggedIn) {
+      syncPopupSeenToServer(todayKey);
+    }
     setTimeout(() => {
       setIsOpen(false);
       setIsClosing(false);

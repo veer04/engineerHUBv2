@@ -9,6 +9,7 @@ import {
   controller,
   getHiringDataById,
   getUserProfileById,
+  trackHiringRedirectClick,
 } from "../../../services/APIConfig";
 import Page404 from "../../Maintenance/Page404";
 import { redirectToAuth } from "../../../features/redirectToAuth";
@@ -528,6 +529,7 @@ export default function IndividualJob() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-100"
+                        onClick={() => trackHiringRedirectClick(hiring?.detailFound?._id)}
                       >
                         <button 
                           className="body-md-semibold hiring-apply-btn w-100"

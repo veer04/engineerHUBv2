@@ -11,6 +11,7 @@ import {
   controller,
   getHiringDataById,
   getUserProfileById,
+  trackHiringRedirectClick,
 } from "../../../services/APIConfig";
 import LoadingPage from "../../../components/Loader/LoadingPage";
 import Page404 from "../../Maintenance/Page404";
@@ -134,6 +135,7 @@ export default function IndividualInternship() {
   }
   const UserDataPost = () => {
     if (!!hiring?.detailFound?.applyLink) {
+      trackHiringRedirectClick(hiring?.detailFound?._id);
       window.open(hiring?.detailFound?.applyLink, "_blank");
       return;
     }

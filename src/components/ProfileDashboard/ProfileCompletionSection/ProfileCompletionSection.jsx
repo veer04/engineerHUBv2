@@ -1,531 +1,157 @@
-import React, { useEffect, useState } from "react";
-import "./profilecompletionsection.css";
-import SocialLinksModal from "../ProfileDashboardEdit/SocialLinksProfile/SocialLinksModal";
+import React from "react";
 import { useNavigate } from "react-router-dom";
+import "./profilecompletionsection.css";
+import {
+  computeProfileCompletion,
+  getCompletionTier,
+} from "./profileCompletionUtils";
 
-const ProfileCompletionSection = ({ privateDashboardData = "" }) => {
-  const [profileCompletion, setProfileCompletion] = useState(100);
+const MinimalGreenTick = () => (
+  <span className="pcs-done-tick" title="Completed" aria-label="Completed">
+    <svg
+      width="11"
+      height="11"
+      viewBox="0 0 12 12"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d="M2.5 6.2L5 8.7L9.5 3.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  </span>
+);
 
-  // console.log(privateDashboardData, "privateDashboardData");
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const openModal = () => {
-    setIsModalOpen(true);
-  };
-  const closeModal = () => {
-    setIsModalOpen(false);
-  };
-
+const ProfileCompletionSection = ({
+  privateDashboardData = "",
+  onSelectField,
+  isLoading = false,
+  className = "",
+}) => {
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (privateDashboardData) {
-      const {
-        achievementDetails = 0,
-        educationDetails = 0,
-        experienceDetails = 0,
-        licenceDetails = 0,
-        projectDetails = 0,
-        resume = 0,
-        skillsDetails = 0,
-        socialMediaDetails = 0,
-      } = privateDashboardData;
-
-      const totalCompletion =
-        achievementDetails +
-        educationDetails +
-        experienceDetails +
-        licenceDetails +
-        projectDetails +
-        resume +
-        skillsDetails +
-        socialMediaDetails;
-
-      const totalFields = 8;
-
-      const averageCompletion = totalCompletion / totalFields;
-
-      setProfileCompletion(totalCompletion);
+  const handleFieldAction = (anchor) => {
+    if (typeof onSelectField === "function") {
+      onSelectField(anchor);
+      return;
     }
-  }, [privateDashboardData]);
-
-  const handleEditPage = () => {
-    navigate("edit-profile");
+    navigate(anchor ? `edit-profile#${anchor}` : "edit-profile");
   };
 
-  return (
-    <>
-      <SocialLinksModal isOpen={isModalOpen} onClose={closeModal} />
-
-      <div className="profile-completion-main-section">
-        <h3
-          style={{
-            fontSize: 16,
-            fontWeight: 700,
-            lineHeight: "24px",
-            fontStyle: "normal",
-            color: "#002B36",
-          }}
-        >
-          Profile Completion{" "}
-        </h3>
-
-        <div className="percentage-and-completed-section">
-          <h3
-            style={{
-              fontSize: 24,
-              fontWeight: 600,
-              lineHeight: "20px",
-              fontStyle: "normal",
-              color: "#002B36",
-              marginBottom: 0,
-              // color: "#DA1E28",
-              textAlign: "center",
-              marginTop: 5,
-            }}
-          >
-            {profileCompletion ? `${profileCompletion.toFixed(1)} %` : "0 %"}
-          </h3>
-
-          <div>
-            <h3
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              Profile Completed
-            </h3>
-
-            <h3
-              style={{
-                fontSize: 12,
-                fontWeight: 400,
-                lineHeight: "16px",
-                fontStyle: "normal",
-                color: "#002B36",
-              }}
-            >
-              Recruiters Notice you from 70%
-            </h3>
-          </div>
-        </div>
-
-        <div className="progress-container-main">
-          <div
-            className="progress-bar-sub"
-            style={{
-              width: `${profileCompletion}%`,
-              backgroundColor: profileCompletion > 70 ? "#08E045" : "#DA1E28",
-            }}
-          ></div>
-        </div>
-
+  if (isLoading && !privateDashboardData) {
+    return (
+      <div className={`pcs-card pcs-skeleton ${className}`.trim()}>
+        <div className="pcs-skeleton-line" style={{ width: "48%" }} />
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: 20,
-          }}
-        >
-          <div style={{ display: "flex" }}>
-            <h3
-              style={{
-                fontSize: 14,
-                fontWeight: 400,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              Achievement
-            </h3>
-            <h4
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#39D353",
-                marginBottom: 0,
-                marginLeft: 10,
-              }}
-            >
-              {(privateDashboardData &&
-                privateDashboardData.achievementDetails) ||
-                0}
-              %
-            </h4>
-          </div>
-
-          <div>
-            <h3
-              onClick={handleEditPage}
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#138382",
-                marginBottom: 0,
-                cursor: "pointer",
-              }}
-            >
-              {privateDashboardData && privateDashboardData.achievementDetails
-                ? null
-                : "Add"}
-            </h3>
-          </div>
-        </div>
-
+          className="pcs-skeleton-line"
+          style={{ width: "100%", height: 7, marginTop: 12 }}
+        />
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: 20,
-          }}
-        >
-          <div style={{ display: "flex" }}>
-            <h3
-              style={{
-                fontSize: 14,
-                fontWeight: 400,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              Education
-            </h3>
-            <h4
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#39D353",
-                marginBottom: 0,
-                marginLeft: 10,
-              }}
-            >
-              {(privateDashboardData &&
-                privateDashboardData?.educationDetails) ||
-                0}
-              %
-            </h4>
-          </div>
-
-          <div>
-            <h3
-              onClick={handleEditPage}
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#138382",
-                marginBottom: 0,
-                cursor: "pointer",
-              }}
-            >
-              {privateDashboardData && privateDashboardData.educationDetails
-                ? null
-                : "Add"}
-            </h3>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: 20,
-          }}
-        >
-          <div style={{ display: "flex" }}>
-            <h3
-              style={{
-                fontSize: 14,
-                fontWeight: 400,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              Experience
-            </h3>
-            <h4
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#39D353",
-                marginBottom: 0,
-                marginLeft: 10,
-              }}
-            >
-              {(privateDashboardData &&
-                privateDashboardData?.experienceDetails) ||
-                0}
-              %
-            </h4>
-          </div>
-
-          <div>
-            <h3
-              onClick={handleEditPage}
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#138382",
-                marginBottom: 0,
-                cursor: "pointer",
-              }}
-            >
-              {privateDashboardData && privateDashboardData.experienceDetails
-                ? null
-                : "Add"}
-            </h3>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: 20,
-          }}
-        >
-          <div style={{ display: "flex" }}>
-            <h3
-              style={{
-                fontSize: 14,
-                fontWeight: 400,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              Certificate
-            </h3>
-            <h4
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#39D353",
-                marginBottom: 0,
-                marginLeft: 10,
-              }}
-            >
-              {(privateDashboardData && privateDashboardData?.licenceDetails) ||
-                0}
-              %
-            </h4>
-          </div>
-
-          <div>
-            <h3
-              onClick={handleEditPage}
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#138382",
-                marginBottom: 0,
-                cursor: "pointer",
-              }}
-            >
-              {privateDashboardData && privateDashboardData.licenceDetails
-                ? null
-                : "Add"}
-            </h3>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: 20,
-          }}
-        >
-          <div style={{ display: "flex" }}>
-            <h3
-              style={{
-                fontSize: 14,
-                fontWeight: 400,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              Skills
-            </h3>
-            <h4
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#39D353",
-                marginBottom: 0,
-                marginLeft: 10,
-              }}
-            >
-              {(privateDashboardData && privateDashboardData?.skillsDetails) ||
-                0}
-              %
-            </h4>
-          </div>
-
-          <div>
-            <h3
-              onClick={handleEditPage}
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#138382",
-                marginBottom: 0,
-                cursor: "pointer",
-              }}
-            >
-              {privateDashboardData && privateDashboardData.skillsDetails
-                ? null
-                : "Add"}
-            </h3>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: 20,
-          }}
-        >
-          <div style={{ display: "flex" }}>
-            <h3
-              style={{
-                fontSize: 14,
-                fontWeight: 400,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              Resume
-            </h3>
-            <h4
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#39D353",
-                marginBottom: 0,
-                marginLeft: 10,
-              }}
-            >
-              {(privateDashboardData && privateDashboardData?.resume) || 0}%
-            </h4>
-          </div>
-
-          <div>
-            <h3
-              onClick={handleEditPage}
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#138382",
-                marginBottom: 0,
-                cursor: "pointer",
-              }}
-            >
-              {privateDashboardData && privateDashboardData.resume
-                ? null
-                : "Upload"}
-            </h3>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: 20,
-          }}
-        >
-          <div style={{ display: "flex" }}>
-            <h3
-              style={{
-                fontSize: 14,
-                fontWeight: 400,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#002B36",
-                marginBottom: 0,
-              }}
-            >
-              Social Media
-            </h3>
-            <h4
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#39D353",
-                marginBottom: 0,
-                marginLeft: 10,
-              }}
-            >
-              {(privateDashboardData &&
-                privateDashboardData?.socialMediaDetails) ||
-                0}
-              %
-            </h4>
-          </div>
-
-          <div>
-            <h3
-              onClick={handleEditPage}
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                lineHeight: "20px",
-                fontStyle: "normal",
-                color: "#138382",
-                marginBottom: 0,
-                cursor: "pointer",
-              }}
-            >
-              {privateDashboardData && privateDashboardData.socialMediaDetails
-                ? null
-                : "Add"}
-            </h3>
-          </div>
-        </div>
+          className="pcs-skeleton-line"
+          style={{ width: "78%", height: 12, marginTop: 10 }}
+        />
       </div>
-    </>
+    );
+  }
+
+  const { percentage, formattedPercentage, fields, missingFields } =
+    computeProfileCompletion(privateDashboardData);
+  const { tier, isCompact } = getCompletionTier(percentage);
+
+  return (
+    <div
+      className={`pcs-card pcs-tier-${tier} ${
+        isCompact ? "is-compact" : "is-open"
+      } ${className}`.trim()}
+    >
+      <div className="pcs-header">
+        <div className="pcs-header-copy">
+          <h3 className="pcs-title">Profile Completion</h3>
+          <p className="pcs-subtitle">Recruiters notice you from 70%</p>
+        </div>
+
+        <span className="pcs-pct-badge">{formattedPercentage}</span>
+      </div>
+
+      <div
+        className="pcs-progress-track"
+        role="progressbar"
+        aria-valuenow={percentage}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className="pcs-progress-fill"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+
+      {isCompact ? (
+        missingFields.length > 0 ? (
+          <p className="pcs-compact-note">
+            Complete{" "}
+            {missingFields.map((field, index) => (
+              <React.Fragment key={field.key}>
+                {index > 0 ? ", " : ""}
+                <button
+                  type="button"
+                  className="pcs-missing-link"
+                  onClick={() => handleFieldAction(field.anchor)}
+                >
+                  {field.label}
+                </button>
+              </React.Fragment>
+            ))}{" "}
+            {missingFields.length === 1 ? "field" : "fields"} to finish your
+            profile so you stand out.
+          </p>
+        ) : (
+          <p className="pcs-compact-note">
+            All profile sections completed. Your profile stands out to
+            recruiters.
+          </p>
+        )
+      ) : (
+        <div className="pcs-list">
+          {fields.map((field) => (
+            <div
+              key={field.key}
+              className={`pcs-row ${field.completed ? "is-done" : "is-pending"}`}
+            >
+              <div className="pcs-row-left">
+                <span className="pcs-field-name">{field.label}</span>
+                <span
+                  className={`pcs-field-score ${
+                    field.completed ? "is-done" : "is-pending"
+                  }`}
+                >
+                  {field.score}%
+                </span>
+              </div>
+
+              <div className="pcs-row-right">
+                {field.completed ? (
+                  <MinimalGreenTick />
+                ) : (
+                  <button
+                    type="button"
+                    className="pcs-action-btn"
+                    onClick={() => handleFieldAction(field.anchor)}
+                  >
+                    {field.actionLabel}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 };
 

@@ -1,246 +1,258 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import "./youractivitysection.css";
 import { GoStopwatch } from "react-icons/go";
-import ActivityCardsSaif from "./ActivityCardsSaif";
-import PostCardActivity from "./PostCardActivity/PostCardActivity";
 import JobCardForCompany from "../RecommendedSection/JobCardForCompany";
 import { AiOutlineLeft, AiOutlineRight } from "react-icons/ai";
 import StreakCard from "./StreakCard/StreakCard";
-import Cookies from "js-cookie";
+import { getUserRole } from "../../../features/User/UserDetails";
 
 const YourActivitySection = ({
   streakData,
   jobData,
   internshipData,
   postData,
-  isUserView = false, // true when viewing another user's profile
-  userId = null, // userId when viewing another user's profile
+  isUserView = false,
+  userId = null,
+  profileRole = null,
 }) => {
-  const userRole = Cookies.get("role");
+  const effectiveRole = profileRole || (isUserView ? "" : getUserRole());
+  const isAlumni = effectiveRole === "Alumni";
+
+  const limitedJobData = Array.isArray(jobData) ? jobData.slice(0, 100) : [];
+  const limitedInternshipData = Array.isArray(internshipData)
+    ? internshipData.slice(0, 100)
+    : [];
+
+  const hasHostedJobs = isAlumni && limitedJobData.length > 0;
+  const hasHostedInternships = isAlumni && limitedInternshipData.length > 0;
+
+  const tabs = [
+    { key: "Streak", label: "Streak" },
+    ...(hasHostedJobs
+      ? [{ key: "Jobs", label: "Jobs", count: limitedJobData.length }]
+      : []),
+    ...(hasHostedInternships
+      ? [
+          {
+            key: "Internships",
+            label: "Internships",
+            count: limitedInternshipData.length,
+          },
+        ]
+      : []),
+  ];
+
   const [actionButton, setActionButton] = useState("Streak");
-  const [postPage, setPostPage] = useState(1);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const scrollContainerRef = useRef(null);
 
-  const itemsPerPage = 4;
-  const maxItems = 100;
-  const scrollAmount = 340;
-  const CARDS_PER_ROW = 3;
-
-  const scrollLeft = () => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: -scrollAmount, behavior: "smooth" });
+  // Fall back to Streak if active tab disappears on profile switch or empty hosted items
+  useEffect(() => {
+    const stillValid = tabs.some((tab) => tab.key === actionButton);
+    if (!stillValid) {
+      setActionButton("Streak");
     }
-  };
+  }, [actionButton, hasHostedJobs, hasHostedInternships, userId]);
 
-  const scrollRight = () => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+  const activeItems =
+    actionButton === "Jobs"
+      ? limitedJobData
+      : actionButton === "Internships"
+      ? limitedInternshipData
+      : [];
+
+  const updateSliderState = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      setActiveSlide(0);
+      return;
     }
+
+    const { scrollLeft, clientWidth, scrollWidth } = container;
+    setCanScrollLeft(scrollLeft > 4);
+    setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 6);
+
+    const children = container.children;
+    if (children.length > 0) {
+      const cardStep = children[0].getBoundingClientRect().width + 12;
+      if (cardStep > 0) {
+        const idx = Math.min(
+          activeItems.length - 1,
+          Math.max(0, Math.round(scrollLeft / cardStep))
+        );
+        setActiveSlide(idx);
+      }
+    }
+  }, [activeItems.length]);
+
+  useEffect(() => {
+    setActiveSlide(0);
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({ left: 0 });
+    }
+    const rafId = requestAnimationFrame(updateSliderState);
+    window.addEventListener("resize", updateSliderState);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", updateSliderState);
+    };
+  }, [actionButton, activeItems.length, updateSliderState]);
+
+  const slideBy = (direction) => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const step = Math.max(260, Math.round(container.clientWidth * 0.85));
+    container.scrollBy({
+      left: direction * step,
+      behavior: "smooth",
+    });
   };
 
-  const limitedPostData = postData?.slice(0, maxItems) || [];
-
-  const paginatedPosts = limitedPostData.slice(
-    (postPage - 1) * itemsPerPage,
-    postPage * itemsPerPage
-  );
-
-  const handleButtonClick = (buttonName) => {
-    setActionButton(buttonName);
+  const slideToIndex = (idx) => {
+    const container = scrollContainerRef.current;
+    if (!container || !container.children[idx]) return;
+    container.scrollTo({
+      left: container.children[idx].offsetLeft,
+      behavior: "smooth",
+    });
   };
 
-  // Limit job & internship data to 100 items
-  const limitedJobData = jobData?.slice(0, maxItems) || [];
-  const limitedInternshipData = internshipData?.slice(0, maxItems) || [];
-
-  const showJobArrows = limitedJobData && limitedJobData.length > CARDS_PER_ROW * 2;
-  const showInternshipArrows = limitedInternshipData && limitedInternshipData.length > CARDS_PER_ROW * 2;
-
-  // Show Activities section for all users, but customize based on role
+  const hasMultipleTabs = tabs.length > 1;
 
   return (
-    <div className="your-activity-section-main">
-      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-        <GoStopwatch size={18} />
-        <h3 style={{ fontSize: 16, fontWeight: 700, color: "#002B36" }}>
-          {isUserView ? "Activities" : "Your Activities"}
-        </h3>
-      </div>
+    <section className="your-activity-section-main">
+      <div
+        className={`activity-header-row ${
+          hasMultipleTabs ? "has-multiple-tabs" : ""
+        }`}
+      >
+        <div className="activity-title-group">
+          <span className="activity-title-icon" aria-hidden="true">
+            <GoStopwatch size={17} />
+          </span>
+          <div>
+            <h3 className="activity-heading">
+              {isUserView ? "Activities" : "Your Activities"}
+            </h3>
+          </div>
+        </div>
 
-      <div style={{ marginTop: 10, display: "flex", gap: 10 }}>
-        {/* Streak button always first, then Jobs/Internships for Alumni */}
-        {["Streak", ...(userRole === "Alumni" ? ["Jobs", "Internships"] : [])].map((buttonName) => (
-          <button
-            key={buttonName}
-            onClick={() => handleButtonClick(buttonName)}
-            style={{
-              padding: "4px 16px",
-              borderRadius: "10px",
-              background: actionButton === buttonName ? "#138382" : "#f2f4f5",
-              fontSize: 14,
-              color: actionButton === buttonName ? "white" : "black",
-              border: "none",
-              cursor: "pointer",
-              boxShadow: "0px 2px 4px rgba(0, 0, 0, 0.03)",
-            }}
-          >
-            {buttonName}
-          </button>
-        ))}
+        <div className="activity-tabs-strip" role="tablist" aria-label="Activity sections">
+          {tabs.map((tab) => {
+            const isActive = actionButton === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActionButton(tab.key)}
+                className={`activity-tab-pill ${isActive ? "is-active" : ""}`}
+              >
+                <span>{tab.label}</span>
+                {typeof tab.count === "number" && (
+                  <span className="activity-tab-count">{tab.count}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {actionButton === "Streak" && (
-        <div style={{ marginTop: 20, width: "100%" }}>
-          <StreakCard streakData={streakData} userId={userId} />
+        <div className="activity-panel-body">
+          <StreakCard
+            streakData={streakData}
+            userId={isUserView ? userId : null}
+            isOwnProfile={!isUserView}
+          />
         </div>
       )}
 
-      {actionButton === "Posts" && (
-        <>
-          {paginatedPosts?.length > 0 ? (
-            <>
-              <div className="grid-post-card-activity">
-                <PostCardActivity data={paginatedPosts} />
-              </div>
+      {(actionButton === "Jobs" || actionButton === "Internships") &&
+        activeItems.length > 0 && (
+          <div className="activity-panel-body">
+            <div className="activity-slider-shell">
+              {canScrollLeft && (
+                <button
+                  type="button"
+                  className="activity-slider-arrow left"
+                  onClick={() => slideBy(-1)}
+                  aria-label="Previous opportunities"
+                >
+                  <AiOutlineLeft size={16} />
+                </button>
+              )}
 
               <div
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  gap: 10,
-                  marginTop: 10,
-                }}
+                className="activity-slider-track carousel-grid"
+                ref={scrollContainerRef}
+                onScroll={updateSliderState}
               >
+                <JobCardForCompany data={activeItems} adminView={!isUserView} />
+              </div>
+
+              {canScrollRight && (
                 <button
-                  onClick={() => setPostPage((prev) => Math.max(prev - 1, 1))}
-                  disabled={postPage === 1}
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: "8px",
-                    background: postPage === 1 ? "#f2f4f5" : "#138382",
-                    color: postPage === 1 ? "#888" : "white",
-                    border: "none",
-                    cursor: postPage === 1 ? "default" : "pointer",
-                    boxShadow: "0px 2px 4px rgba(0, 0, 0, 0.03)",
-                  }}
+                  type="button"
+                  className="activity-slider-arrow right"
+                  onClick={() => slideBy(1)}
+                  aria-label="Next opportunities"
                 >
-                  Previous
+                  <AiOutlineRight size={16} />
                 </button>
+              )}
+            </div>
+
+            {activeItems.length > 1 && (
+              <div className="activity-slider-mobile-bar">
+                <button
+                  type="button"
+                  className="activity-mobile-nav-btn"
+                  onClick={() => slideBy(-1)}
+                  disabled={!canScrollLeft}
+                  aria-label="Slide left"
+                >
+                  <AiOutlineLeft size={14} />
+                </button>
+
+                <div className="activity-slider-dots" aria-label="Slide indicators">
+                  {activeItems.slice(0, 8).map((item, idx) => (
+                    <button
+                      key={item._id || idx}
+                      type="button"
+                      className={`activity-slider-dot ${
+                        activeSlide === idx ? "is-active" : ""
+                      }`}
+                      onClick={() => slideToIndex(idx)}
+                      aria-label={`View item ${idx + 1}`}
+                    />
+                  ))}
+                  {activeItems.length > 8 && (
+                    <span className="activity-slider-counter">
+                      {activeSlide + 1}/{activeItems.length}
+                    </span>
+                  )}
+                </div>
 
                 <button
-                  onClick={() =>
-                    setPostPage((prev) =>
-                      prev * itemsPerPage < limitedPostData.length
-                        ? prev + 1
-                        : prev
-                    )
-                  }
-                  disabled={postPage * itemsPerPage >= limitedPostData.length}
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: "8px",
-                    background:
-                      postPage * itemsPerPage >= limitedPostData.length
-                        ? "#f2f4f5"
-                        : "#138382",
-                    color:
-                      postPage * itemsPerPage >= limitedPostData.length
-                        ? "#888"
-                        : "white",
-                    border: "none",
-                    cursor:
-                      postPage * itemsPerPage >= limitedPostData.length
-                        ? "default"
-                        : "pointer",
-                    boxShadow: "0px 2px 4px rgba(0, 0, 0, 0.03)",
-                  }}
+                  type="button"
+                  className="activity-mobile-nav-btn"
+                  onClick={() => slideBy(1)}
+                  disabled={!canScrollRight}
+                  aria-label="Slide right"
                 >
-                  Next
+                  <AiOutlineRight size={14} />
                 </button>
               </div>
-            </>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                height: "70px",
-                // border: "1px solid black",
-              }}
-            >
-              <p style={{ marginBottom: 0 }}>No Posts Added!</p>
-            </div>
-          )}
-        </>
-      )}
-
-      {actionButton === "Jobs" && (
-        <>
-          {limitedJobData.length > 0 ? (
-            <div className="carousel-wrapper" style={{ marginTop: 16 }}>
-              {showJobArrows && (
-                <button className="carousel-btn left" onClick={scrollLeft} aria-label="Scroll left">
-                  <AiOutlineLeft size={20} />
-                </button>
-              )}
-              <div className="carousel-grid" ref={scrollContainerRef}>
-                <JobCardForCompany data={limitedJobData} adminView={!isUserView} />
-              </div>
-              {showJobArrows && (
-                <button className="carousel-btn right" onClick={scrollRight} aria-label="Scroll right">
-                  <AiOutlineRight size={20} />
-                </button>
-              )}
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                height: "70px",
-              }}
-            >
-              <p style={{ marginBottom: 0 }}>No Jobs Hosted!</p>
-            </div>
-          )}
-        </>
-      )}
-
-      {actionButton === "Internships" && (
-        <>
-          {limitedInternshipData.length > 0 ? (
-            <div className="carousel-wrapper" style={{ marginTop: 16 }}>
-              {showInternshipArrows && (
-                <button className="carousel-btn left" onClick={scrollLeft} aria-label="Scroll left">
-                  <AiOutlineLeft size={20} />
-                </button>
-              )}
-              <div className="carousel-grid" ref={scrollContainerRef}>
-                <JobCardForCompany data={limitedInternshipData} adminView={!isUserView} />
-              </div>
-              {showInternshipArrows && (
-                <button className="carousel-btn right" onClick={scrollRight} aria-label="Scroll right">
-                  <AiOutlineRight size={20} />
-                </button>
-              )}
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                height: "70px",
-              }}
-            >
-              <p style={{ marginBottom: 0 }}>No Internships Hosted!</p>
-            </div>
-          )}
-        </>
-      )}
-    </div>
+            )}
+          </div>
+        )}
+    </section>
   );
 };
 

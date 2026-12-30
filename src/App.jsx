@@ -28,7 +28,9 @@ const CampusDetails = lazy(() => import("./pages/Campus/CampusDetails"));
 const TrendingEvents = lazy(() => import("./pages/Campus/TrendingEvents"));
 import ChangePassword from "./pages/User/ForgotPassword/ChangePassword";
 import ProfilePopUp from "./components/ProfileSection/ProfilePopUp/ProfilePopUp";
+import ProfileEntryRedirect from "./components/ProfileDashboard/ProfileEntryRedirect";
 import NewYearCelebrationModal from "./components/NewYearCelebration/NewYearCelebrationModal";
+import StreakCelebrationModal from "./components/StreakCelebration/StreakCelebrationModal";
 // import TestimonialsPopup from "./pages/Company/TestimonialsSection/TestimonialsPopup";
 import CompanyDashboard from "./pages/Profile/CompanyDashboard/CompanyDashboard";
 import CompanyEditProfile from "./pages/Profile/CompanyDashboard/CompanyEditProfile";
@@ -340,6 +342,7 @@ function App() {
       <GlobalSnackbar />
       {!isCandidateAssessmentRoute && !isProctoringReportRoute && <ProfilePopUp />}
       <NewYearCelebrationModal />
+      <StreakCelebrationModal />
       {/* <TestimonialsPopup show={showPopup} onClose={handleClosePopup} /> */}
       {/* <FloatingChatButton /> */}
       <Suspense fallback={<LoadingPage />}>
@@ -349,6 +352,7 @@ function App() {
           <Route path="/success" element={<Success></Success>}></Route>
           <Route path="/select-role" element={<Role />} />
           <Route path="/profile">
+            <Route index element={<ProfileEntryRedirect />} />
             <Route
               path="user/:userId"
               // element={<UserDashboard path="profile" />}

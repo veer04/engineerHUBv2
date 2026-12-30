@@ -4,7 +4,6 @@ import ProfileWithPostEditShare from "./ProfileWithPostEditShare/ProfileWithPost
 import ProfileCompletionSection from "./ProfileCompletionSection/ProfileCompletionSection";
 import RecommendedSection from "./RecommendedSection/RecommendedSection";
 import PerformanceSection from "./PerformanceSection/PerformanceSection";
-import HostPageForProfileDashboard from "./HostpageForProfileDashboard/HostPageForProfileDashboard";
 import YourActivitySection from "./YourActivitySection/YourActivitySection";
 import ProfileWithFollowAndMail from "./UserViewProfileDashboard/ProfileWithFollowAndMail/ProfileWithFollowAndMail";
 import UserStatsSection from "./UserViewProfileDashboard/UserStatsSection/UserStatsSection";
@@ -12,7 +11,8 @@ import { getUserId, getUserRole, isUserLoggedIn } from "../../features/User/User
 import { API_URL, Bucket_URL } from "../../services/APIUtils";
 import axios from "axios";
 import { getAccessToken } from "../../features/getCookieValues";
-import { useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
+import { buildLoginRedirectTarget } from "./ProfileEntryRedirect";
 import ProfileDashboardUserView from "./UserViewProfileDashboard/ProfileDashboardUserView/ProfileDashboardUserView";
 import AdsenseComp from "../AdsenseComp/AdsenseComp";
 import SubscriptionInfoModal from "../SubscriptionModal/SubscriptionInfoModal";
@@ -21,6 +21,7 @@ const ProfileDashboardOwnView = ({ currentUserId, userId }) => {
   const [privateDashboardData, setPrivateDashboardData] = useState(null);
   const [privateDashboardDataForComp, setPrivateDashboardDataForComp] =
     useState(null);
+  const [completionLoading, setCompletionLoading] = useState(true);
 
   const [streakData, setStreakData] = useState(null);
   const [jobData, setJobData] = useState(null);
@@ -95,6 +96,8 @@ const ProfileDashboardOwnView = ({ currentUserId, userId }) => {
         "Error fetching profile data:",
         error.response || error.message
       );
+    } finally {
+      setCompletionLoading(false);
     }
   };
 
@@ -166,14 +169,26 @@ const ProfileDashboardOwnView = ({ currentUserId, userId }) => {
     }
   };
 
+  const hasFetchedActivityRef = useRef(null);
+
   useEffect(() => {
-    if (privateDashboardData && currentUserId) {
-      getActivityData(currentUserId, "streak");
+    if (!privateDashboardData || !currentUserId) return;
+    if (hasFetchedActivityRef.current === String(currentUserId)) return;
+    hasFetchedActivityRef.current = String(currentUserId);
+
+    setStreakData([]);
+    setJobData([]);
+    setInternshipData([]);
+    setPostData([]);
+
+    const role = privateDashboardData.role || getUserRole();
+    getActivityData(currentUserId, "streak");
+    if (role === "Alumni") {
       getActivityData(currentUserId, "job");
       getActivityData(currentUserId, "internship");
-      getActivityData(currentUserId, "post");
     }
-  }, [privateDashboardData]);
+    getActivityData(currentUserId, "post");
+  }, [privateDashboardData, currentUserId]);
 
   const handleRedirect = () => {
     window.open(`https://www.cosdata.io/students`, "_blank");
@@ -196,6 +211,7 @@ const ProfileDashboardOwnView = ({ currentUserId, userId }) => {
               <div style={{ marginTop: 20 }}>
                 <ProfileCompletionSection
                   privateDashboardData={privateDashboardDataForComp}
+                  isLoading={completionLoading}
                 />
               </div>
               {/*
@@ -217,15 +233,12 @@ const ProfileDashboardOwnView = ({ currentUserId, userId }) => {
             </div>
 
             <div style={{ marginTop: 15 }}>
-              <HostPageForProfileDashboard />
-            </div>
-
-            <div style={{ marginTop: 15 }}>
               <YourActivitySection
                 streakData={streakData}
                 jobData={jobData}
                 internshipData={internshipData}
                 postData={postData}
+                profileRole={privateDashboardData?.role || getUserRole()}
               />
             </div>
           </div>
@@ -264,6 +277,24 @@ const ProfileDashboardOwnView = ({ currentUserId, userId }) => {
 const ProfileDashboard = () => {
   const currentUserId = getUserId();
   const { userId } = useParams();
+  const location = useLocation();
+  const params = new URLSearchParams(location.search || "");
+  const isDashboardScoped =
+    params.get("scope") === "dashboard" || params.get("own") === "1";
+
+  if (isDashboardScoped) {
+    if (!isUserLoggedIn() || !currentUserId) {
+      const target = `${location.pathname}${location.search}${location.hash}`;
+      try {
+        sessionStorage.setItem("redirectToAuth", "true");
+        sessionStorage.setItem("redirectToAuthLink", target);
+      } catch (_e) {}
+      return <Navigate to={buildLoginRedirectTarget(target)} replace />;
+    }
+    if (userId && String(userId) !== String(currentUserId)) {
+      return <Navigate to="/profile" replace />;
+    }
+  }
 
   if (userId && userId != currentUserId) {
     return <ProfileDashboardUserView />;
